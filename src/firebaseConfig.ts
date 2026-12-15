@@ -3,15 +3,15 @@ import { getDatabase } from "firebase/database";
 
 // 🔥 Replace with your own Firebase config from Firebase Console
 const firebaseConfig = {
-  apiKey: "AIzaSyCI0l-zVYCcfKHsnKl1UHYPdb3u50HJJ2c",
-  authDomain: "bremen-the-devil.firebaseapp.com",
+  apiKey: "AIzaSyAMuyZ5ngwQ-Qj2bs7BKmqKZCCJSddFGzc",
+  authDomain: "bremen-devils-jungle.firebaseapp.com",
   databaseURL:
-    "https://bremen-the-devil-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "bremen-the-devil",
-  storageBucket: "bremen-the-devil.firebasestorage.app",
-  messagingSenderId: "485914111212",
-  appId: "1:485914111212:web:0e6f5c67a1a682806e49c9",
-  measurementId: "G-Y0SQ5E1K2P",
+    "https://bremen-devils-jungle-default-rtdb.asia-southeast1.firebasedatabase.app/",
+  projectId: "bremen-devils-jungle",
+  storageBucket: "bremen-devils-jungle.firebasestorage.app",
+  messagingSenderId: "155302587517",
+  appId: "1:155302587517:web:39a26ac512eab10b3b5514",
+  measurementId: "G-GSKLGE29L0",
 };
 
 // Initialize Firebase

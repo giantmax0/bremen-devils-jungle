@@ -49,7 +49,7 @@ export enum EVOLUTION_TRAITS {
   HORUS_EYE = "Horus' Eye", // During the discussion phase, the owner can view another player's HP.
 
   // Second Round Evolution
-  AMPHIBIOUS = "Amphibious", // During the attack phase, if the owner and the target are the same element, the owner wins the combat.
+  AMPHIBIOUS = "Amphibious", // The only combatant with this trait wins same-element matchups.
   PARASITIC = "Parasitic", // During the attack phase, if the host gains HP, the parasite also gains the same amount of HP.
   FOREST_SCEPTER = "Forest Scepter", // During the attack phase, the owner can determine who goes first when an attack begins.
   TAIL_REGROWTH = "Tail Regrowth", // During the attack phase, the owner can discard 2 attack cards to preserve HP; the attacker still gains the HP bonus if the attack succeeds.
@@ -85,7 +85,7 @@ export const TRAIT_DESCRIPTIONS: Record<EVOLUTION_TRAITS, string> = {
   [EVOLUTION_TRAITS.BLOODTHIRSTY]: "戰鬥時勝者額外獲得2血量，敗者額外失去2血量",
   [EVOLUTION_TRAITS.SHARP_SPIKES]: "被攻擊時攻擊者先失去2血量",
   [EVOLUTION_TRAITS.HORUS_EYE]: "討論階段可查看其他玩家血量",
-  [EVOLUTION_TRAITS.AMPHIBIOUS]: "可攻擊同元素玩家",
+  [EVOLUTION_TRAITS.AMPHIBIOUS]: "同元素交戰時，只有你擁有兩棲則你獲勝，攻守皆適用",
   [EVOLUTION_TRAITS.PARASITIC]: "寄生目標獲得血量時自己也獲得相同血量",
   [EVOLUTION_TRAITS.FOREST_SCEPTER]: "可決定攻擊順序",
   [EVOLUTION_TRAITS.TAIL_REGROWTH]: "可棄2張攻擊卡保留血量",

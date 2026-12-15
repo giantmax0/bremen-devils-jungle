@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import type { IPlayer } from "@/interfaces";
 import { updateData } from "@/services/firebaseHelpers";
 import { ArrowLeft, Check, Heart, Skull } from "lucide-react";
-import { getPlayerTypeLabel } from "@/utils/labelHelper";
+import { getPlayerElementLabel } from "@/utils/labelHelper";
 
 interface AdminHpControllerProps {
   players: { [key: string]: IPlayer };
@@ -60,8 +60,7 @@ export const AdminHpController = ({ players }: AdminHpControllerProps) => {
                         player.isDead ? "text-gray-400 dark:text-gray-500" : ""
                       }`}
                     >
-                      {getPlayerTypeLabel(player.type)} • 元素{" "}
-                      {player.elementCount}
+                      {getPlayerElementLabel(player.type, player.elementCount)}
                     </div>
                   </div>
                 </div>
@@ -162,7 +161,7 @@ const PlayerHpEditor = ({
             <div
               className={`text-sm text-muted-foreground ${player.isDead ? "text-gray-400 dark:text-gray-500" : ""}`}
             >
-              {getPlayerTypeLabel(player.type)} • 元素 {player.elementCount}
+              {getPlayerElementLabel(player.type, player.elementCount)}
             </div>
           </div>
         </div>

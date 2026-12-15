@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import clsx from "clsx";
 import { toast } from "sonner";
 import { processCombatPhase } from "@/utils/combatLogic";
+import { resetCombatState } from "@/utils/game";
 import { handlePlayerAttack } from "@/services/combatServices";
 import type { IGame } from "@/interfaces";
 import { GAME_STAGE_TYPE, GAME_STAGES } from "@/constants";
@@ -308,20 +309,7 @@ export const AdminCombatSelector = ({
     setIsResetting(true);
 
     try {
-      const updatePromises = Object.values(allPlayers).map(async (player) => {
-        const updatePayload: Partial<IPlayer> = {
-          hp: 25,
-          isResting: false,
-          protected: false,
-          isPassed: false,
-          isDead: false,
-          hasFought: false,
-        };
-
-        return updateData(`players/${player.id}`, updatePayload);
-      });
-
-      await Promise.all(updatePromises);
+      await resetCombatState(allPlayers);
       toast.success(`已重置所有玩家的血量與戰鬥狀態`);
       handleReset();
     } catch (error) {

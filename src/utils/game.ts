@@ -11,7 +11,7 @@ import { ref, update } from "firebase/database";
 import { database } from "../firebaseConfig";
 import { useData } from "../services/firebaseHelpers";
 
-import { IGame } from "../interfaces";
+import { IGame, IPlayer } from "../interfaces";
 
 import { usePlayers } from "./player";
 
@@ -36,6 +36,29 @@ export const createGame = () =>
 
 export const resetGame = () =>
   update(ref(database), { ...clearedGameData, [DB_PATH.GAME]: null });
+
+const getStartingHp = (playerCount: number) => {
+  if (playerCount === 10 || playerCount === 11) return 20;
+  if (playerCount === 12) return 23;
+  return 25;
+};
+
+export const resetCombatState = (players: Record<string, IPlayer>) => {
+  const playerList = Object.values(players);
+  const initialHp = getStartingHp(playerList.length);
+  const updates: Record<string, number | boolean> = {};
+  for (const player of playerList) {
+    const path = `players/${player.id}`;
+    updates[`${path}/hp`] = initialHp;
+    updates[`${path}/isResting`] = false;
+    updates[`${path}/protected`] = false;
+    updates[`${path}/isPassed`] = false;
+    updates[`${path}/isDead`] = false;
+    updates[`${path}/hasFought`] = false;
+    updates[`roster/${player.id}/isDead`] = false;
+  }
+  return update(ref(database), updates);
+};
 
 export const useGame = (): { data: IGame | null; loading: boolean } => {
   const { data, loading } = useData<IGame>(DB_PATH.GAME);
@@ -114,12 +137,7 @@ const getRandomPlayerAttributeList = (playerCount: number) => {
 
   shuffle(elementList);
 
-  let initialHp = 25;
-  if (playerCount === 12) {
-    initialHp = 23;
-  } else if (playerCount === 10 || playerCount === 11) {
-    initialHp = 20;
-  }
+  const initialHp = getStartingHp(playerCount);
 
   for (let i = 0; i < playerCount; i++) {
     result.push({

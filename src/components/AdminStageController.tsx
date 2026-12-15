@@ -62,10 +62,11 @@ export const AdminStageController = () => {
   };
 
   const handleNextStage = async () => {
-    if (!game || game.status !== GAME_STATUS.IN_PROGRESS) return;
+    if (!game || game.status === GAME_STATUS.JOINING) return;
     try {
       if (isLastStage) {
-        if (!window.confirm("確定最後一場戰鬥已結算？結束後本局將鎖定。")) return;
+        if (game.status === GAME_STATUS.ENDED) return;
+        if (!window.confirm("確定最後一場戰鬥已結算？結束後玩家將不能操作，主持仍可使用後台。")) return;
         await updateData(DB_PATH.GAME, { status: GAME_STATUS.ENDED });
         return;
       }
@@ -208,11 +209,14 @@ export const AdminStageController = () => {
 
         <Button
           onClick={handleNextStage}
+          disabled={isLastStage && game?.status === GAME_STATUS.ENDED}
           className="min-h-[44px] text-sm"
           size="lg"
         >
           <ChevronRight className="h-4 w-4 mr-2" />
-          {isLastStage ? "結束本局並鎖定" : "進入下一階段"}
+          {isLastStage
+            ? game?.status === GAME_STATUS.ENDED ? "玩家操作已鎖定" : "結束本局並鎖定玩家"
+            : "進入下一階段"}
         </Button>
 
         <Button

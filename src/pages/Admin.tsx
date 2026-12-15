@@ -101,7 +101,7 @@ const Admin = () => {
               管理員控制台
             </h1>
             <div className="ml-auto">
-              {game?.status !== GAME_STATUS.ENDED && <AdminMenu />}
+              <AdminMenu />
             </div>
           </div>
 
@@ -148,6 +148,12 @@ const Admin = () => {
       </div>
 
       <div className="container mx-auto px-4 py-4 max-w-5xl">
+        {game?.status === GAME_STATUS.ENDED && (
+          <Alert className="mb-4">
+            <AlertTitle>本局玩家操作已關閉</AlertTitle>
+            <AlertDescription>主持人仍可操作後台、查看和更正結果。</AlertDescription>
+          </Alert>
+        )}
         {gameLoading || playersLoading ? (
           <div className="flex justify-center items-center h-64">
             <p className="text-base sm:text-lg">載入中...</p>
@@ -159,11 +165,6 @@ const Admin = () => {
             <AlertDescription className="text-sm">
               請點擊「建立新遊戲」按鈕開始一個新的遊戲。
             </AlertDescription>
-          </Alert>
-        ) : game.status === GAME_STATUS.ENDED ? (
-          <Alert>
-            <AlertTitle>本局已結束</AlertTitle>
-            <AlertDescription>所有本局操作已關閉。可建立新遊戲開始下一局。</AlertDescription>
           </Alert>
         ) : game.status === GAME_STATUS.JOINING ? (
           <GameSetupStatus

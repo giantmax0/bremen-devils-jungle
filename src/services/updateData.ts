@@ -1,16 +1,4 @@
 import { updateData } from "@/services/firebaseHelpers";
-import { IPlayer } from "@/interfaces";
-
-/**
- * Update players' hp after combat
- * @param attacker
- * @param target
- */
-export const updatePlayerStatusAfterAttack = async (players: {
-  [key: string]: IPlayer;
-}) => {
-  await updateData("players", players);
-};
 
 /**
  * Updates the current game stage.

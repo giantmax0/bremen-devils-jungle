@@ -1,18 +1,37 @@
 import { useEffect, useState } from "react";
-import { onValue, ref, update } from "firebase/database";
+import { get, increment, onValue, ref, update } from "firebase/database";
 import { database } from "../firebaseConfig";
+import { EVOLUTION_TRAITS, SCAVENGER_HP_PER_DEATH } from "../constants";
+import type { IPlayer } from "../interfaces";
 
 // Generic function to update data
 export const updateData = async <T>(
   path: string,
   data: Partial<T>,
 ): Promise<void> => {
-  try {
-    await update(ref(database, path), data);
-    console.log("Data updated successfully");
-  } catch (error) {
-    console.error("Error updating data:", error);
+  const player = /^players\/([^/]+)$/.exec(path);
+  const publicChanges = data as { isDead?: boolean };
+  if (player && publicChanges.isDead !== undefined) {
+    const changes: Record<string, unknown> = Object.fromEntries(
+      Object.entries(data).map(([key, value]) => [`${path}/${key}`, value]),
+    );
+    changes[`roster/${player[1]}/isDead`] = publicChanges.isDead;
+    if (publicChanges.isDead) {
+      const previous = (await get(ref(database, "players"))).val() as Record<string, IPlayer> | null;
+      const deceased = previous?.[player[1]];
+      if (deceased && !deceased.isDead && deceased.hp > 0) {
+        for (const teammate of Object.values(previous ?? {})) {
+          if (teammate.id !== deceased.id && !teammate.isDead && teammate.hp > 0 &&
+              teammate.evolutionCards?.includes(EVOLUTION_TRAITS.SCAVENGER)) {
+            changes[`players/${teammate.id}/hp`] = increment(SCAVENGER_HP_PER_DEATH);
+          }
+        }
+      }
+    }
+    await update(ref(database), changes);
+    return;
   }
+  await update(ref(database, path), data);
 };
 
 // Hook to fetch and listen for data changes

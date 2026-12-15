@@ -9,7 +9,7 @@ import {
 
 import { ref, update } from "firebase/database";
 import { database } from "../firebaseConfig";
-import { useData, updateData } from "../services/firebaseHelpers";
+import { useData } from "../services/firebaseHelpers";
 
 import { IGame } from "../interfaces";
 
@@ -19,6 +19,8 @@ const clearedGameData = {
   [DB_PATH.COMBAT_LOGS]: null,
   [DB_PATH.TRADING_LOGS]: null,
   [DB_PATH.PLAYERS]: null,
+  roster: null,
+  registrations: null,
   reconnectTokens: null,
   reconnectClaims: null,
 };
@@ -63,15 +65,19 @@ export const useStartGame = () => {
     const playerCount = playerList.length;
     const { list, maxElementCount } = getRandomPlayerAttributeList(playerCount);
 
-    for (let i = 0; i < playerCount; i++) {
-      updateData(DB_PATH.PLAYERS + "/" + playerList[i].id, list[i]);
+    const updates: Record<string, unknown> = {
+      "game/status": GAME_STATUS.IN_PROGRESS,
+      "game/stageIndex": 0,
+      "game/maxElementCount": maxElementCount,
+    };
+    for (const [index, player] of playerList.entries()) {
+      for (const [field, value] of Object.entries(list[index])) {
+        updates[`players/${player.id}/${field}`] = value;
+      }
+      updates[`roster/${player.id}/number`] = list[index].number;
+      updates[`roster/${player.id}/isDead`] = false;
     }
-
-    updateData(DB_PATH.GAME, {
-      status: GAME_STATUS.IN_PROGRESS,
-      stageIndex: 0,
-      maxElementCount,
-    });
+    return update(ref(database), updates);
   };
 };
 

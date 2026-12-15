@@ -39,6 +39,7 @@ const Admin = () => {
   const [activeTab, setActiveTab] = useState("stage");
   const [isCreating, setIsCreating] = useState(false);
   const [isAddingDummy, setIsAddingDummy] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
   const { data: game, loading: gameLoading } = useGame();
   const { data: players, loading: playersLoading } = usePlayers();
   const startGame = useStartGame();
@@ -65,10 +66,21 @@ const Admin = () => {
     }
   }
 
+  async function handleStartGame() {
+    setIsStarting(true);
+    try {
+      await startGame();
+    } catch {
+      toast.error("無法開始遊戲，請確認最新人數後再試。");
+    } finally {
+      setIsStarting(false);
+    }
+  }
+
   async function handleAddDummy() {
     setIsAddingDummy(true);
     try {
-      if (!(await createDummyPlayer())) {
+      if (!(await createDummyPlayer(playerCount))) {
         toast.info(`已達 ${PLAYER_COUNT.MAX} 人上限`);
       }
     } catch {
@@ -89,7 +101,7 @@ const Admin = () => {
               管理員控制台
             </h1>
             <div className="ml-auto">
-              <AdminMenu />
+              {game?.status !== GAME_STATUS.ENDED && <AdminMenu />}
             </div>
           </div>
 
@@ -109,8 +121,8 @@ const Admin = () => {
             {game?.status === GAME_STATUS.JOINING && (
               <>
                 <Button
-                  disabled={!hasEnoughPlayers}
-                  onClick={startGame}
+                  disabled={!hasEnoughPlayers || playerCount > PLAYER_COUNT.MAX || isStarting || isAddingDummy}
+                  onClick={handleStartGame}
                   size="sm"
                   className="bg-green-600 hover:bg-green-700 flex-1 sm:flex-none min-h-[44px]"
                 >
@@ -120,7 +132,7 @@ const Admin = () => {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={hasReachedMaxPlayers || isAddingDummy}
+                  disabled={hasReachedMaxPlayers || isAddingDummy || isStarting}
                   onClick={handleAddDummy}
                   className="flex-1 sm:flex-none min-h-[44px]"
                 >
@@ -147,6 +159,11 @@ const Admin = () => {
             <AlertDescription className="text-sm">
               請點擊「建立新遊戲」按鈕開始一個新的遊戲。
             </AlertDescription>
+          </Alert>
+        ) : game.status === GAME_STATUS.ENDED ? (
+          <Alert>
+            <AlertTitle>本局已結束</AlertTitle>
+            <AlertDescription>所有本局操作已關閉。可建立新遊戲開始下一局。</AlertDescription>
           </Alert>
         ) : game.status === GAME_STATUS.JOINING ? (
           <GameSetupStatus

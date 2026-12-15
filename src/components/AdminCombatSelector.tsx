@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import clsx from "clsx";
 import { toast } from "sonner";
+import { processCombatPhase } from "@/utils/combatLogic";
 import { handlePlayerAttack } from "@/services/combatServices";
 import type { IGame } from "@/interfaces";
 import { GAME_STAGE_TYPE, GAME_STAGES } from "@/constants";
@@ -117,6 +118,7 @@ export const AdminCombatSelector = ({
   const hasLionKingMinion = (
     attackerPlayer: IPlayer,
     targetPlayer: IPlayer,
+    mainTail: boolean,
   ) => {
     if (!attackerPlayer.evolutionCards?.includes(EVOLUTION_TRAITS.LION_KING)) {
       return false;
@@ -128,7 +130,14 @@ export const AdminCombatSelector = ({
     }
 
     const minion = allPlayers[minionId];
-    return !minion.isDead && minion.id !== targetPlayer.id;
+    if (minion.isDead || minion.id === targetPlayer.id) return false;
+    const preview = processCombatPhase(
+      { ...attackerPlayer, minionId: undefined },
+      { ...targetPlayer, hasUsedTailRegrowth: mainTail },
+      Object.fromEntries(Object.values(allPlayers).map((player) => [player.id, { ...player }])),
+      game,
+    );
+    return !preview.attacker.isDead && !preview.target.isDead && !preview.target.protected;
   };
 
   const handleAttack = async () => {
@@ -167,19 +176,8 @@ export const AdminCombatSelector = ({
       // Apply tail regrowth decisions before combat
       const updatedTarget = { ...targetPlayer };
 
-      if (decisions.main !== undefined) {
-        updatedTarget.hasUsedTailRegrowth = decisions.main;
-        await updateData(`players/${targetPlayer.id}`, {
-          hasUsedTailRegrowth: decisions.main,
-        });
-      }
-
-      if (decisions.minion !== undefined) {
-        updatedTarget.hasUsedMinionTailRegrowth = decisions.minion;
-        await updateData(`players/${targetPlayer.id}`, {
-          hasUsedTailRegrowth: decisions.minion,
-        });
-      }
+      updatedTarget.hasUsedTailRegrowth = decisions.main ?? false;
+      updatedTarget.hasUsedMinionTailRegrowth = decisions.minion ?? false;
 
       const result = await handlePlayerAttack(
         attackerPlayer,
@@ -213,7 +211,7 @@ export const AdminCombatSelector = ({
     // Check if we need to show minion modal next
     if (
       currentTailType === "main" &&
-      hasLionKingMinion(pendingCombat.attacker, pendingCombat.target)
+      hasLionKingMinion(pendingCombat.attacker, pendingCombat.target, newDecisions.main ?? false)
     ) {
       setCurrentTailType("minion");
       // Keep modal open but switch to minion type
@@ -244,7 +242,7 @@ export const AdminCombatSelector = ({
     // Check if we need to show minion modal next
     if (
       currentTailType === "main" &&
-      hasLionKingMinion(pendingCombat.attacker, pendingCombat.target)
+      hasLionKingMinion(pendingCombat.attacker, pendingCombat.target, newDecisions.main ?? false)
     ) {
       setCurrentTailType("minion");
       // Keep modal open but switch to minion type

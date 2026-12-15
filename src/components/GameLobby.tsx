@@ -6,10 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Users, Clock, Play, Copy, Check } from "lucide-react";
-import type { IPlayer } from "@/interfaces";
+import type { IPlayerSummary } from "@/interfaces";
 
 interface GameLobbyProps {
-  players: IPlayer[];
+  players: IPlayerSummary[];
   minPlayers: number;
   maxPlayers: number;
   onStartGame?: () => void;
@@ -140,7 +140,7 @@ export const GameLobby = ({
         </Card>
 
         {/* Player List */}
-        <PlayerGrid players={players} title="已加入玩家" showDetailed={false} />
+        <PlayerGrid players={players} title="已加入玩家" />
       </div>
     </div>
   );

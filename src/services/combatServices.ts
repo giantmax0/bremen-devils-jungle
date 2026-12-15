@@ -1,53 +1,43 @@
 import { processCombatPhase } from "@/utils/combatLogic";
-import { updatePlayerStatusAfterAttack } from "@/services/updateData";
 import { updateData } from "@/services/firebaseHelpers";
 import { DB_PATH } from "@/constants";
-import { IPlayer, IGame } from "@/interfaces";
+import type { IPlayer, IGame } from "@/interfaces";
 
-/**
- * Handles player attack.
- * This function is executed by the admin (game master).
- *
- * @param attacker
- * @param target
- * @param players
- * @param game
- */
 export const handlePlayerAttack = async (
   attacker: IPlayer,
   target: IPlayer,
-  players: { [key: string]: IPlayer },
+  players: Record<string, IPlayer>,
   game: IGame,
 ) => {
-  const result = processCombatPhase(attacker, target, players, game);
+  const result = processCombatPhase(attacker, target, Object.fromEntries(
+    Object.values(players).map((player) => [player.id, { ...player }]),
+  ), game);
+  if (!result.damageDealt) throw new Error(result.reason);
 
-  await updatePlayerStatusAfterAttack(players);
-
-  const combatLogKey = `combat-${Date.now()}`;
-  await updateData(`${DB_PATH.COMBAT_LOGS}/${combatLogKey}`, {
-    timestamp: new Date().toISOString(),
-    attackerId: attacker.id,
-    targetId: target.id,
-    success: result.success,
-    damage: result.damageDealt,
-  });
-
-  if (result.traitsTriggered && result.traitsTriggered.length > 0) {
-    const updates: Record<string, any> = {};
-    for (const effect of result.traitsTriggered) {
-      const traitLogKey = `trait-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      updates[`${DB_PATH.COMBAT_LOGS}/${traitLogKey}`] = {
-        timestamp: new Date().toISOString(),
-        type: "trait-effect",
-        trait: effect.trait,
-        sourceId: effect.sourceId,
-        targetId: effect.targetId,
-        damage: effect.damage,
-        combatLogRef: combatLogKey,
-      };
-    }
-    await updateData("/", updates);
+  const combatLogKey = `combat-${crypto.randomUUID()}`;
+  const timestamp = new Date().toISOString();
+  const updates: Record<string, unknown> = {
+    [`${DB_PATH.COMBAT_LOGS}/${combatLogKey}`]: {
+      timestamp,
+      attackerId: attacker.id,
+      targetId: target.id,
+      success: result.success,
+      damage: result.damageDealt,
+    },
+  };
+  for (const player of Object.values(result.players)) {
+    if (JSON.stringify(players[player.id]) === JSON.stringify(player)) continue;
+    updates[`players/${player.id}`] = player;
+    updates[`roster/${player.id}/isDead`] = player.isDead;
   }
-
+  for (const effect of result.traitsTriggered) {
+    updates[`${DB_PATH.COMBAT_LOGS}/trait-${crypto.randomUUID()}`] = {
+      timestamp,
+      type: "trait-effect",
+      combatLogRef: combatLogKey,
+      ...effect,
+    };
+  }
+  await updateData("/", updates);
   return result;
 };

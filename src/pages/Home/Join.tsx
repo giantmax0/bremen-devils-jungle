@@ -1,11 +1,11 @@
 import QRCode from "react-qr-code";
 import { GameLobby } from "@/components/GameLobby";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { usePlayers } from "../../utils";
+import { useRoster } from "../../utils";
 import { QrCode } from "lucide-react";
 
 const Join = () => {
-  const { data } = usePlayers();
+  const { data } = useRoster();
   const players = data ? Object.values(data) : [];
   const joinUrl = window.location.origin + "/join";
 

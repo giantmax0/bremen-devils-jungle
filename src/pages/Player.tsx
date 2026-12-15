@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useParams } from "react-router";
 import { PlayerCard } from "@/components/PlayerCard";
-import { usePlayer, useGame, usePlayers } from "../utils";
+import { usePlayer, useGame, useRoster } from "../utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -21,14 +21,14 @@ import {
   X,
 } from "lucide-react";
 import { getPlayerTypeLabel, getTraitLabel } from "@/utils/labelHelper";
-import { EVOLUTION_TRAITS, GAME_STAGE_TYPE, GAME_STAGES } from "@/constants";
+import { EVOLUTION_TRAITS, GAME_STAGE_TYPE, GAME_STAGES, GAME_STATUS } from "@/constants";
 import { toast } from "sonner";
 
 const Player = () => {
   const params = useParams();
   const { data: player, loading } = usePlayer(params.playerId);
   const { data: game } = useGame();
-  const { data: allPlayers } = usePlayers();
+  const { data: allPlayers } = useRoster();
 
   const [activeTraitSelection, setActiveTraitSelection] =
     useState<EVOLUTION_TRAITS | null>(null);
@@ -57,7 +57,7 @@ const Player = () => {
   };
 
   const handleConfirm = async () => {
-    if (!player || !activeTraitSelection || !selectedTargetId) return;
+    if (!player || player.isDead || game?.status !== GAME_STATUS.IN_PROGRESS || !activeTraitSelection || !selectedTargetId) return;
 
     setIsConfirming(true);
 
@@ -146,6 +146,7 @@ const Player = () => {
     EVOLUTION_TRAITS.LION_KING,
   );
   const shouldShowTraitSelection =
+    game?.status === GAME_STATUS.IN_PROGRESS && !player.isDead &&
     isDiscussionStage && (hasParasitic || hasLionKing);
 
   // Get other players (exclude self and dead players)
@@ -177,6 +178,9 @@ const Player = () => {
       </div>
 
       <div className="w-full max-w-screen-sm mx-auto p-4 space-y-4">
+        {game?.status === GAME_STATUS.ENDED && (
+          <p role="status" className="text-center font-semibold">本局已結束，僅供查看。</p>
+        )}
         {/* Player Card */}
         <PlayerCard player={player} showDetailed={!isPreparationStage} />
 

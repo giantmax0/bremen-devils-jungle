@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import QRCode from "react-qr-code";
-import { usePlayers } from "../utils";
+import { useGame, usePlayers } from "../utils";
 import { ref, runTransaction } from "firebase/database";
 import { database } from "@/firebaseConfig";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,6 +22,7 @@ import {
 
 const AdminJoinLinks = () => {
   const navigate = useNavigate();
+  const { data: game } = useGame();
   const { data: players, loading } = usePlayers();
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -70,7 +71,7 @@ const AdminJoinLinks = () => {
   };
 
   useEffect(() => {
-    if (!selectedPlayerId) return;
+    if (!selectedPlayerId || game?.status === "ended") return;
     let cancelled = false;
     setLinkError(false);
     const generatedToken = crypto.randomUUID();
@@ -83,14 +84,16 @@ const AdminJoinLinks = () => {
       if (!cancelled) setLinkError(true);
     });
     return () => { cancelled = true; };
-  }, [selectedPlayerId]);
+  }, [selectedPlayerId, game?.status]);
 
   // Reset highlight when component unmounts or selectedPlayerId changes
   useEffect(() => {
     if (!selectedPlayerId) {
       setIsHighlighted(false);
     }
-  }, [selectedPlayerId]);
+  }, [selectedPlayerId, game?.status]);
+
+  if (game?.status === "ended") return <p className="p-6 text-center">本局已結束，重新加入功能已關閉。</p>;
 
   if (loading) {
     return (

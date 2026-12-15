@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { DB_PATH, GAME_STAGES, GAME_STAGE_TYPE } from "@/constants";
+import { DB_PATH, GAME_STAGES, GAME_STAGE_TYPE, GAME_STATUS } from "@/constants";
 import { useGame, usePlayers } from "@/utils";
 import { updateData } from "@/services/firebaseHelpers";
 import {
@@ -32,6 +32,7 @@ export const AdminStageController = () => {
       updates[`${player.id}/isResting`] = false;
       updates[`${player.id}/protected`] = false;
       updates[`${player.id}/isPassed`] = false;
+      updates[`${player.id}/hasFought`] = false;
       if (player.hasUsedTailRegrowth !== undefined) {
         updates[`${player.id}/hasUsedTailRegrowth`] = false;
       }
@@ -61,16 +62,17 @@ export const AdminStageController = () => {
   };
 
   const handleNextStage = async () => {
-    if (game && !isLastStage) {
-      const newStageIndex = currentStageIndex + 1;
-
-      if (currentStage?.type === GAME_STAGE_TYPE.COMBAT) {
-        await clearCombatStates();
+    if (!game || game.status !== GAME_STATUS.IN_PROGRESS) return;
+    try {
+      if (isLastStage) {
+        if (!window.confirm("確定最後一場戰鬥已結算？結束後本局將鎖定。")) return;
+        await updateData(DB_PATH.GAME, { status: GAME_STATUS.ENDED });
+        return;
       }
-
-      await updateData(DB_PATH.GAME, {
-        stageIndex: newStageIndex,
-      });
+      if (currentStage?.type === GAME_STAGE_TYPE.COMBAT) await clearCombatStates();
+      await updateData(DB_PATH.GAME, { stageIndex: currentStageIndex + 1 });
+    } catch {
+      toast.error("無法更新遊戲階段，請確認網路後再試。");
     }
   };
 
@@ -206,12 +208,11 @@ export const AdminStageController = () => {
 
         <Button
           onClick={handleNextStage}
-          disabled={isLastStage}
           className="min-h-[44px] text-sm"
           size="lg"
         >
           <ChevronRight className="h-4 w-4 mr-2" />
-          {isLastStage ? "遊戲已結束" : "進入下一階段"}
+          {isLastStage ? "結束本局並鎖定" : "進入下一階段"}
         </Button>
 
         <Button

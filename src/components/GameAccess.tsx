@@ -117,14 +117,14 @@ export function PlayerAccess({ children }: { children: ReactNode }) {
   const [verifiedPlayerId, setVerifiedPlayerId] = useState<string>();
 
   useEffect(() => {
-    if (!uid || !playerId || uid === playerId) return;
+    if (!uid || !playerId) return;
     let cancelled = false;
     const claim = ref(database, `reconnectClaims/${playerId}/${uid}`);
     async function checkAccess() {
       setStatus("pending");
       try {
         if (token) await set(claim, token);
-        const allowed = (await get(claim)).exists();
+        const allowed = (await get(ref(database, `players/${playerId}`))).exists();
         if (cancelled) return;
         setVerifiedPlayerId(allowed ? playerId : undefined);
         setStatus(allowed ? "granted" : "denied");
@@ -137,7 +137,7 @@ export function PlayerAccess({ children }: { children: ReactNode }) {
     return () => { cancelled = true; };
   }, [uid, playerId, token, pathname, search, navigate]);
 
-  if (uid && (uid === playerId || (status === "granted" && verifiedPlayerId === playerId))) {
+  if (uid && status === "granted" && verifiedPlayerId === playerId) {
     return <>{children}</>;
   }
   return (

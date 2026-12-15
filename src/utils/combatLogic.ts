@@ -1,5 +1,5 @@
 import type { IPlayer, IGame, ITraitEffectLog } from "@/interfaces";
-import { EVOLUTION_TRAITS, PLAYER_TYPE } from "@/constants";
+import { EVOLUTION_TRAITS, PLAYER_TYPE, SCAVENGER_HP_PER_DEATH } from "@/constants";
 
 const BLOODTHIRSTY_ADDITIONAL_AMOUNT = 2;
 const LION_KING_HEAL_AMOUNT = 3;
@@ -18,17 +18,22 @@ const triggerParasiticTrait = (
   sharpSpikesLosses: Record<string, number>,
   traitsTriggered: ITraitEffectLog[],
 ) => {
+  const resolvedHp = Object.fromEntries(
+    Object.values(allPlayers).map((player) => [player.id, player.hp]),
+  );
   for (const parasiteId in allPlayers) {
     const parasite = allPlayers[parasiteId];
     const hostId = parasite.parasiticTargetId ?? "";
 
     if (
       parasite.evolutionCards?.includes(EVOLUTION_TRAITS.PARASITIC) &&
+      !parasite.isDead &&
+      parasite.hp > 0 &&
       hostId &&
       allPlayers[hostId]
     ) {
       const hpBefore = previousHp[hostId] ?? 0;
-      const hpAfter = allPlayers[hostId].hp;
+      const hpAfter = resolvedHp[hostId];
       // Sharp Spikes is a separate cost before the combat reward.
       const diff = hpAfter - hpBefore + (sharpSpikesLosses[hostId] ?? 0);
 
@@ -93,6 +98,7 @@ const triggerDeadlyPoisonTrait = (
     updatedTarget.evolutionCards?.includes(EVOLUTION_TRAITS.DEADLY_POISON) &&
     updatedTarget.hp === 0
   ) {
+    const hpLost = updatedAttacker.hp;
     updatedAttacker.hp = 0;
     updateDeathStatus(updatedAttacker);
 
@@ -100,7 +106,7 @@ const triggerDeadlyPoisonTrait = (
       trait: EVOLUTION_TRAITS.DEADLY_POISON,
       sourceId: updatedTarget.id,
       targetId: updatedAttacker.id,
-      damage: updatedAttacker.hp,
+      damage: hpLost,
     });
   }
 };
@@ -124,10 +130,8 @@ const triggerTailRegrowthTrait = (
     updatedTarget.evolutionCards?.includes(EVOLUTION_TRAITS.TAIL_REGROWTH) &&
     tailTraitUsed
   ) {
-    updatedTarget.hasUsedTailRegrowth = false;
-    updatedTarget.hasUsedMinionTailRegrowth = isMinionCombat
-      ? false
-      : updatedTarget.hasUsedMinionTailRegrowth;
+    if (isMinionCombat) updatedTarget.hasUsedMinionTailRegrowth = false;
+    else updatedTarget.hasUsedTailRegrowth = false;
     traitsTriggered.push({
       trait: EVOLUTION_TRAITS.TAIL_REGROWTH,
       sourceId: updatedAttacker.id,
@@ -137,132 +141,25 @@ const triggerTailRegrowthTrait = (
   }
 };
 
-const triggerScavengerTrait = (
-  allPlayers: { [key: string]: IPlayer },
-  traitsTriggered: ITraitEffectLog[],
-  updatedAttacker: IPlayer,
-  updatedTarget: IPlayer,
-): void => {
-  const someoneDied = updatedAttacker.hp === 0 || updatedTarget.hp === 0;
+export const applyScavengerDeaths = (
+  players: Record<string, IPlayer>,
+  deaths: readonly string[],
+  traitsTriggered: ITraitEffectLog[] = [],
+) => {
+  for (const player of Object.values(players)) {
+    if (player.isDead || player.hp <= 0 ||
+        !player.evolutionCards?.includes(EVOLUTION_TRAITS.SCAVENGER)) continue;
 
-  for (const playerId in allPlayers) {
-    const player = allPlayers[playerId];
-    if (
-      player.evolutionCards?.includes(EVOLUTION_TRAITS.SCAVENGER) &&
-      player.hp > 0 &&
-      someoneDied
-    ) {
-      player.hp += 4;
-
+    for (const deadId of new Set(deaths)) {
+      player.hp += SCAVENGER_HP_PER_DEATH;
       traitsTriggered.push({
         trait: EVOLUTION_TRAITS.SCAVENGER,
         sourceId: player.id,
-        targetId:
-          updatedAttacker.hp === 0 ? updatedAttacker.id : updatedTarget.id,
-        damage: -4,
+        targetId: deadId,
+        damage: -SCAVENGER_HP_PER_DEATH,
       });
     }
   }
-};
-
-const triggerLionKingTrait = (
-  attacker: IPlayer,
-  target: IPlayer,
-  allPlayers: { [key: string]: IPlayer },
-  game: IGame,
-  traitsTriggered: ITraitEffectLog[],
-  sharpSpikesLosses: Record<string, number>,
-): IPlayer => {
-  let updatedTarget = { ...target };
-
-  for (const playerId in allPlayers) {
-    const minion = allPlayers[playerId];
-
-    if (
-      attacker.evolutionCards?.includes(EVOLUTION_TRAITS.LION_KING) &&
-      attacker.minionId === minion.id &&
-      minion.id !== target.id &&
-      !minion.isDead
-    ) {
-      const minionCombatResult = resolveDirectCombat(
-        minion,
-        target,
-        game.maxElementCount,
-        game.damage,
-        allPlayers,
-        game,
-        sharpSpikesLosses,
-        true, // isMinionCombat
-      );
-
-      if (minionCombatResult.success) {
-        const minionHpGain =
-          -minionCombatResult.damageDealt + LION_KING_HEAL_AMOUNT;
-        attacker.hp += LION_KING_HEAL_AMOUNT;
-        minionCombatResult.attacker.hp = Math.max(
-          0,
-          minionCombatResult.attacker.hp - LION_KING_HEAL_AMOUNT,
-        );
-
-        traitsTriggered.push({
-          trait: EVOLUTION_TRAITS.LION_KING,
-          sourceId: attacker.id,
-          targetId: updatedTarget.id,
-          damage: -LION_KING_HEAL_AMOUNT,
-        });
-
-        traitsTriggered.push({
-          trait: EVOLUTION_TRAITS.LION_KING,
-          sourceId: minionCombatResult.attacker.id,
-          targetId: updatedTarget.id,
-          damage: minionHpGain,
-        });
-      } else {
-        traitsTriggered.push({
-          trait: EVOLUTION_TRAITS.LION_KING,
-          sourceId: minionCombatResult.attacker.id,
-          targetId: updatedTarget.id,
-          damage: minionCombatResult.damageDealt,
-        });
-      }
-      minionCombatResult.attacker.isResting = false;
-      updatedTarget = { ...minionCombatResult.target };
-      traitsTriggered.push(...minionCombatResult.traitsTriggered);
-
-      applyPostCombatTraitEffects(
-        allPlayers,
-        traitsTriggered,
-        minionCombatResult.attacker,
-        minionCombatResult.target,
-      );
-
-      // Ensure updatedTarget is synced into allPlayers
-
-      allPlayers[attacker.id] = { ...attacker };
-      allPlayers[minionCombatResult.attacker.id] = {
-        ...minionCombatResult.attacker,
-      };
-      allPlayers[minionCombatResult.target.id] = {
-        ...minionCombatResult.target,
-      };
-    }
-  }
-
-  return updatedTarget;
-};
-
-const applyPostCombatTraitEffects = (
-  allPlayers: { [key: string]: IPlayer },
-  traitsTriggered: ITraitEffectLog[],
-  updatedAttacker: IPlayer,
-  updatedTarget: IPlayer,
-) => {
-  triggerScavengerTrait(
-    allPlayers,
-    traitsTriggered,
-    updatedAttacker,
-    updatedTarget,
-  );
 };
 
 /**
@@ -285,7 +182,6 @@ const applyAfterCombatEffects = (
   updatedTarget: IPlayer,
   success: boolean,
   traitsTriggered: ITraitEffectLog[],
-  _allPlayers: { [key: string]: IPlayer },
 ) => {
   triggerBloodthirstyTrait(
     updatedAttacker,
@@ -293,8 +189,10 @@ const applyAfterCombatEffects = (
     success,
     traitsTriggered,
   );
+  updateDeathStatus(updatedAttacker);
+  updateDeathStatus(updatedTarget);
   triggerDeadlyPoisonTrait(updatedAttacker, updatedTarget, traitsTriggered);
-  triggerHibernationTrait(updatedAttacker);
+  if (success && !updatedAttacker.isDead) triggerHibernationTrait(updatedAttacker);
 };
 
 export const processCombatPhase = (
@@ -312,16 +210,19 @@ export const processCombatPhase = (
   traitsTriggered: ITraitEffectLog[];
 } => {
   // Record all players' hp at begging of combat
+  const previouslyAlive = new Set(
+    Object.values(allPlayers).filter((player) => !player.isDead && player.hp > 0).map((player) => player.id),
+  );
   const previousHp: Record<string, number> = {};
   Object.keys(allPlayers).forEach((id) => {
     previousHp[id] = allPlayers[id].hp;
   });
 
   // Prevent attacking dead players or attacking as a dead player
-  if (attacker.isDead) {
+  if (attacker.isDead || attacker.hp <= 0 || attacker.isResting) {
     return {
       success: false,
-      reason: "Dead players cannot attack.",
+      reason: "This player cannot attack again in this phase.",
       attacker,
       target,
       damageDealt: 0,
@@ -330,10 +231,10 @@ export const processCombatPhase = (
     };
   }
 
-  if (target.isDead) {
+  if (target.isDead || target.hp <= 0 || target.protected) {
     return {
       success: false,
-      reason: "Cannot attack dead players.",
+      reason: "This player cannot be targeted.",
       attacker,
       target,
       damageDealt: 0,
@@ -371,34 +272,44 @@ export const processCombatPhase = (
     sharpSpikesLosses,
   );
 
-  // Reactive traits
-  const updatedTarget = triggerLionKingTrait(
-    result.attacker,
-    result.target,
-    allPlayers,
-    game,
-    result.traitsTriggered,
-    sharpSpikesLosses,
-  );
-  result.target = { ...updatedTarget };
+  const minion = result.attacker.evolutionCards?.includes(EVOLUTION_TRAITS.LION_KING)
+    ? allPlayers[result.attacker.minionId ?? ""]
+    : undefined;
+  if (minion && !minion.isDead && minion.hp > 0 &&
+      minion.id !== attacker.id && minion.id !== target.id &&
+      !result.attacker.isDead && !result.target.isDead && !result.target.protected) {
+    const followUp = resolveDirectCombat(
+      minion, result.target, game.maxElementCount, game.damage,
+      allPlayers, game, sharpSpikesLosses, true,
+    );
 
-  applyPostCombatTraitEffects(
-    allPlayers,
-    result.traitsTriggered,
-    result.attacker,
-    result.target,
-  );
+    if (followUp.success && !followUp.attacker.isDead) {
+      const transferredHp = Math.min(LION_KING_HEAL_AMOUNT, followUp.attacker.hp);
+      result.attacker.hp += transferredHp;
+      followUp.attacker.hp -= transferredHp;
+      updateDeathStatus(followUp.attacker);
+      result.traitsTriggered.push({
+        trait: EVOLUTION_TRAITS.LION_KING,
+        sourceId: attacker.id,
+        targetId: target.id,
+        damage: -transferredHp,
+      });
+    }
 
-  // update attacker and target infomation
-  allPlayers[result.attacker.id] = {
-    ...allPlayers[result.attacker.id],
-    ...result.attacker,
-  };
+    result.traitsTriggered.push({
+      trait: EVOLUTION_TRAITS.LION_KING,
+      sourceId: minion.id,
+      targetId: target.id,
+      damage: followUp.success ? -followUp.damageDealt : followUp.damageDealt,
+    }, ...followUp.traitsTriggered);
+    allPlayers[minion.id] = { ...followUp.attacker, isResting: minion.isResting ?? false };
+    result.target = followUp.target;
+  }
 
-  allPlayers[result.target.id] = {
-    ...allPlayers[result.target.id],
-    ...result.target,
-  };
+  allPlayers[attacker.id] = result.attacker;
+  allPlayers[target.id] = result.target;
+  const deaths = [...previouslyAlive].filter((id) => allPlayers[id].isDead);
+  applyScavengerDeaths(allPlayers, deaths, result.traitsTriggered);
 
   triggerParasiticTrait(
     allPlayers,
@@ -457,7 +368,7 @@ const resolveDirectCombat = (
   if (success) {
     updatedAttacker.hp += damage;
     // Check if target used TAIL_REGROWTH trait
-    triggerTailRegrowthTrait(updatedAttacker, updatedTarget, traitsTriggered);
+    triggerTailRegrowthTrait(updatedAttacker, updatedTarget, traitsTriggered, isMinionCombat);
     if (
       !(
         updatedTarget.evolutionCards?.includes(
@@ -476,7 +387,6 @@ const resolveDirectCombat = (
       updatedTarget,
       success,
       traitsTriggered,
-      allPlayers,
     );
   } else {
     // Attack failed - attacker takes damage, target gains HP
@@ -491,7 +401,6 @@ const resolveDirectCombat = (
       updatedTarget,
       success,
       traitsTriggered,
-      allPlayers,
     );
   }
 

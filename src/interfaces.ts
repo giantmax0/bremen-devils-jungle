@@ -31,6 +31,8 @@ export interface IPlayer {
   hasUsedMinionTailRegrowth?: boolean; // for minion attack on TAIL_REGROWTH
 }
 
+export type IPlayerSummary = Pick<IPlayer, "id" | "nickname" | "number" | "isDead">;
+
 export interface IGame {
   createdAt: string;
   status: GAME_STATUS;

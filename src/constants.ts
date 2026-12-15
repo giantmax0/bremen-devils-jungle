@@ -20,6 +20,8 @@ export enum PLAYER_TYPE {
   ELECTRIC = "electric",
 }
 
+export const SCAVENGER_HP_PER_DEATH = 4;
+
 export enum PLAYER_COUNT {
   MIN = 10,
   MAX = 14,

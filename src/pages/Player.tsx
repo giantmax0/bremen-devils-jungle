@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { getPlayerTypeLabel, getTraitLabel } from "@/utils/labelHelper";
-import { EVOLUTION_TRAITS, GAME_STAGE_TYPE, GAME_STAGES, GAME_STATUS } from "@/constants";
+import { EVOLUTION_TRAITS, GAME_STAGE_TYPE, GAME_STAGES, GAME_STATUS, PLAYER_TYPE } from "@/constants";
 import { toast } from "sonner";
 
 const Player = () => {
@@ -405,9 +405,11 @@ const Player = () => {
                     <div className="font-semibold text-base">
                       {getPlayerTypeLabel(player.type)}
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      元素 {player.elementCount}
-                    </div>
+                    {player.type !== PLAYER_TYPE.ELECTRIC && (
+                      <div className="text-xs text-muted-foreground">
+                        元素 {player.elementCount}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

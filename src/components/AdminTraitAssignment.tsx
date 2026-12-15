@@ -41,9 +41,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-const getEvolutionDiscount = (player: IPlayer) =>
-  player.evolutionCards?.includes(EVOLUTION_TRAITS.GENE_MUTATION) ? 3 : 0;
-
 interface AdminTraitAssignmentProps {
   players: { [key: string]: IPlayer };
   currentRound: number;
@@ -142,8 +139,8 @@ export const AdminTraitAssignment = ({
     const player = players[playerId];
     if (!player) return;
 
-    const maxOriginalCost = player.hp + getEvolutionDiscount(player);
-    const clampedValue = Math.max(0, Math.min(value, maxOriginalCost));
+    // Ensure HP deduction doesn't exceed current HP or go below 0
+    const clampedValue = Math.max(0, Math.min(value, player.hp));
     setHpDeductions((prev) => ({
       ...prev,
       [playerId]: clampedValue,
@@ -187,11 +184,17 @@ export const AdminTraitAssignment = ({
       return;
     }
 
-    const geneticMutationReduction = Math.min(
-      hpDeduction,
-      getEvolutionDiscount(player),
-    );
-    const finalHpDeduction = hpDeduction - geneticMutationReduction;
+    // Apply GENETIC_MUTATION effect if player already has it and there's HP deduction
+    let finalHpDeduction = hpDeduction;
+    let geneticMutationReduction = 0;
+
+    if (
+      hpDeduction > 0 &&
+      player.evolutionCards?.includes(EVOLUTION_TRAITS.GENE_MUTATION)
+    ) {
+      geneticMutationReduction = Math.min(3, hpDeduction);
+      finalHpDeduction = Math.max(0, hpDeduction - 3);
+    }
 
     setAssigningTraits((prev) => ({ ...prev, [playerId]: true }));
 
@@ -296,10 +299,17 @@ export const AdminTraitAssignment = ({
                 const selectedTrait = selectedTraits[player.id];
                 const hpDeduction = hpDeductions[player.id] || 0;
 
-                const discount = getEvolutionDiscount(player);
-                const maxOriginalCost = player.hp + discount;
-                const geneticMutationReduction = Math.min(hpDeduction, discount);
-                const finalHpDeduction = hpDeduction - geneticMutationReduction;
+                // Calculate final HP deduction with GENETIC_MUTATION effect
+                let finalHpDeduction = hpDeduction;
+                let geneticMutationReduction = 0;
+                const hasGeneticMutation = player.evolutionCards?.includes(
+                  EVOLUTION_TRAITS.GENE_MUTATION,
+                );
+
+                if (hpDeduction > 0 && hasGeneticMutation) {
+                  geneticMutationReduction = Math.min(3, hpDeduction);
+                  finalHpDeduction = Math.max(0, hpDeduction - 3);
+                }
 
                 const resultingHp = player.hp - finalHpDeduction;
 
@@ -583,7 +593,7 @@ export const AdminTraitAssignment = ({
                                       {hpDeduction}
                                     </span>
                                     <span className="text-xs text-muted-foreground">
-                                      原始費用
+                                      扣除血量
                                     </span>
                                   </div>
 
@@ -595,10 +605,13 @@ export const AdminTraitAssignment = ({
                                     onClick={() =>
                                       handleHpDeductionChange(
                                         player.id,
-                                        hpDeduction + 1,
+                                        Math.min(
+                                          player.hp,
+                                          (hpDeductions[player.id] || 0) + 1,
+                                        ),
                                       )
                                     }
-                                    disabled={hpDeduction >= maxOriginalCost}
+                                    disabled={hpDeduction >= player.hp}
                                   >
                                     <span className="text-lg font-bold">+</span>
                                   </Button>
@@ -636,7 +649,7 @@ export const AdminTraitAssignment = ({
                                 </div>
 
                                 {/* GENETIC_MUTATION effect indicator */}
-                                {geneticMutationReduction > 0 && (
+                                {hasGeneticMutation && hpDeduction > 0 && (
                                   <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-lg p-3">
                                     <div className="flex items-center gap-2 text-purple-800 dark:text-purple-300">
                                       <Zap className="h-4 w-4" />

@@ -7,7 +7,8 @@ import { usePlayer, useGame, usePlayers } from "../utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { updateData } from "@/services/firebaseHelpers";
+import { ref, update } from "firebase/database";
+import { database } from "@/firebaseConfig";
 import {
   Loader2,
   AlertCircle,
@@ -66,7 +67,7 @@ const Player = () => {
           ? "parasiticTargetId"
           : "minionId";
 
-      await updateData(`players/${player.id}`, {
+      await update(ref(database, `players/${player.id}`), {
         [traitField]: selectedTargetId,
       });
 

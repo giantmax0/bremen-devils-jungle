@@ -1,0 +1,66 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com'"
+      }
+    },
+    "game": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true"
+    },
+    "combat_logs": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true"
+    },
+    "trading_logs": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true"
+    },
+    "players": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true",
+      "$playerId": {
+        ".write": "auth != null && $playerId === auth.uid && !data.exists() && newData.hasChildren(['id', 'nickname', 'createdAt']) && root.child('game/status').val() === 'joining'",
+        "id": {
+          ".validate": "newData.val() === $playerId"
+        },
+        "nickname": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20"
+        },
+        "createdAt": {
+          ".validate": "newData.isString()"
+        },
+        "minionId": {
+          ".write": "auth != null && ($playerId === auth.uid || (root.child('reconnectTokens').child($playerId).exists() && root.child('reconnectClaims').child($playerId).child(auth.uid).val() === root.child('reconnectTokens').child($playerId).val())) && !data.exists() && newData.isString() && newData.val() !== $playerId && root.child('players').child(newData.val()).exists() && root.child('players').child(newData.val()).child('isDead').val() !== true && root.child('game/status').val() === 'in_progress' && (root.child('game/stageIndex').val() === 1 || root.child('game/stageIndex').val() === 4 || root.child('game/stageIndex').val() === 7 || root.child('game/stageIndex').val() === 10)",
+          ".validate": "newData.isString() && data.parent().exists()"
+        },
+        "parasiticTargetId": {
+          ".write": "auth != null && ($playerId === auth.uid || (root.child('reconnectTokens').child($playerId).exists() && root.child('reconnectClaims').child($playerId).child(auth.uid).val() === root.child('reconnectTokens').child($playerId).val())) && !data.exists() && newData.isString() && newData.val() !== $playerId && root.child('players').child(newData.val()).exists() && root.child('players').child(newData.val()).child('isDead').val() !== true && root.child('game/status').val() === 'in_progress' && (root.child('game/stageIndex').val() === 1 || root.child('game/stageIndex').val() === 4 || root.child('game/stageIndex').val() === 7 || root.child('game/stageIndex').val() === 10)",
+          ".validate": "newData.isString() && data.parent().exists()"
+        },
+        "$other": {
+          ".validate": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true"
+        }
+      }
+    },
+    "reconnectTokens": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true",
+      "$playerId": {
+        ".validate": "newData.isString() && newData.val().length === 36 && root.child('players').child($playerId).exists()"
+      }
+    },
+    "reconnectClaims": {
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true",
+      "$playerId": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid && root.child('players').child($playerId).exists()",
+          ".write": "auth != null && auth.uid === $uid && newData.isString() && root.child('players').child($playerId).exists() && root.child('reconnectTokens').child($playerId).exists() && newData.val() === root.child('reconnectTokens').child($playerId).val()"
+        }
+      }
+    }
+  }
+}

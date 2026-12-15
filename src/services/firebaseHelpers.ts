@@ -1,16 +1,6 @@
 import { useEffect, useState } from "react";
-import { onValue, ref, set, update } from "firebase/database";
+import { onValue, ref, update } from "firebase/database";
 import { database } from "../firebaseConfig";
-
-// Generic function to set data
-export const setData = async <T>(path: string, data: T): Promise<void> => {
-  try {
-    await set(ref(database, path), data);
-    console.log("Data set successfully");
-  } catch (error) {
-    console.error("Error setting data:", error);
-  }
-};
 
 // Generic function to update data
 export const updateData = async <T>(
@@ -29,22 +19,28 @@ export const updateData = async <T>(
 export const useData = <T>(path?: string) => {
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
     const dbRef = ref(database, path); // Listen to the <path> node
 
     // Listen for changes
-    const unsubscribe = onValue(dbRef, (snapshot) => {
-      setLoading(false);
-      if (snapshot.exists()) {
-        setData(snapshot.val() as T);
-      } else {
+    const unsubscribe = onValue(
+      dbRef,
+      (snapshot) => {
+        setLoading(false);
+        setError(null);
+        setData(snapshot.exists() ? (snapshot.val() as T) : null);
+      },
+      (readError) => {
+        setLoading(false);
         setData(null);
-      }
-    });
+        setError(readError);
+      },
+    );
 
     return () => unsubscribe(); // Cleanup listener
   }, [path]);
 
-  return { data, loading };
+  return { data, loading, error };
 };

@@ -7,31 +7,33 @@ import {
   PLAYER_TYPE,
 } from "../constants";
 
-import { useData, setData, updateData } from "../services/firebaseHelpers";
+import { ref, update } from "firebase/database";
+import { database } from "../firebaseConfig";
+import { useData, updateData } from "../services/firebaseHelpers";
 
 import { IGame } from "../interfaces";
 
 import { usePlayers } from "./player";
 
-export const createGame = () => {
-  const createdAt = new Date().toISOString();
+const clearedGameData = {
+  [DB_PATH.COMBAT_LOGS]: null,
+  [DB_PATH.TRADING_LOGS]: null,
+  [DB_PATH.PLAYERS]: null,
+  reconnectTokens: null,
+  reconnectClaims: null,
+};
 
-  setData(DB_PATH.GAME, {
-    createdAt,
-    status: GAME_STATUS.JOINING,
+export const createGame = () =>
+  update(ref(database), {
+    ...clearedGameData,
+    [DB_PATH.GAME]: {
+      createdAt: new Date().toISOString(),
+      status: GAME_STATUS.JOINING,
+    },
   });
 
-  setData(DB_PATH.COMBAT_LOGS, {});
-  setData(DB_PATH.TRADING_LOGS, {});
-  setData(DB_PATH.PLAYERS, {});
-};
-
-export const resetGame = () => {
-  setData(DB_PATH.GAME, {});
-  setData(DB_PATH.COMBAT_LOGS, {});
-  setData(DB_PATH.TRADING_LOGS, {});
-  setData(DB_PATH.PLAYERS, {});
-};
+export const resetGame = () =>
+  update(ref(database), { ...clearedGameData, [DB_PATH.GAME]: null });
 
 export const useGame = (): { data: IGame | null; loading: boolean } => {
   const { data, loading } = useData<IGame>(DB_PATH.GAME);

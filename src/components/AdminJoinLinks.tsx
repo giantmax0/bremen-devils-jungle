@@ -4,6 +4,8 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import QRCode from "react-qr-code";
 import { usePlayers } from "../utils";
+import { ref, runTransaction } from "firebase/database";
+import { database } from "@/firebaseConfig";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +26,8 @@ const AdminJoinLinks = () => {
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [isHighlighted, setIsHighlighted] = useState(false);
+  const [reconnect, setReconnect] = useState<{ playerId: string; token: string } | null>(null);
+  const [linkError, setLinkError] = useState(false);
 
   // Ref for the QR code section
   const qrCodeSectionRef = useRef<HTMLDivElement>(null);
@@ -65,9 +69,21 @@ const AdminJoinLinks = () => {
     }
   };
 
-  const getPlayerJoinLink = (playerId: string) => {
-    return `${window.location.origin}/player/${playerId}`;
-  };
+  useEffect(() => {
+    if (!selectedPlayerId) return;
+    let cancelled = false;
+    setLinkError(false);
+    const generatedToken = crypto.randomUUID();
+    void runTransaction(
+      ref(database, `reconnectTokens/${selectedPlayerId}`),
+      (current) => current ?? generatedToken,
+    ).then(({ snapshot }) => {
+      if (!cancelled) setReconnect({ playerId: selectedPlayerId, token: snapshot.val() });
+    }).catch(() => {
+      if (!cancelled) setLinkError(true);
+    });
+    return () => { cancelled = true; };
+  }, [selectedPlayerId]);
 
   // Reset highlight when component unmounts or selectedPlayerId changes
   useEffect(() => {
@@ -90,8 +106,8 @@ const AdminJoinLinks = () => {
   const playerList = players ? Object.values(players) : [];
   const sortedPlayers = playerList.sort((a, b) => a.number - b.number);
   const selectedPlayer = selectedPlayerId ? players?.[selectedPlayerId] : null;
-  const selectedPlayerLink = selectedPlayerId
-    ? getPlayerJoinLink(selectedPlayerId)
+  const selectedPlayerLink = reconnect && reconnect.playerId === selectedPlayerId
+    ? `${window.location.origin}/player/${selectedPlayerId}#reconnect=${reconnect.token}`
     : "";
 
   return (
@@ -214,7 +230,7 @@ const AdminJoinLinks = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {selectedPlayer ? (
+              {selectedPlayer && selectedPlayerLink ? (
                 <div className="space-y-6 animate-in fade-in-0 slide-in-from-bottom-4 duration-300">
                   {/* Player Info */}
                   <div className="bg-muted/30 p-4 rounded-lg border transition-colors">
@@ -295,6 +311,10 @@ const AdminJoinLinks = () => {
                     </div>
                   </div>
                 </div>
+              ) : selectedPlayer ? (
+                <p className="text-center py-12" role="status">
+                  {linkError ? "無法建立連結，請取消選取後再試。" : "正在建立專屬連結…"}
+                </p>
               ) : (
                 <div className="text-center py-12 text-muted-foreground">
                   <QrCode className="h-8 w-8 mx-auto mb-2 opacity-50" />

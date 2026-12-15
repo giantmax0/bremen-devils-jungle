@@ -10,17 +10,18 @@ import Player from "./pages/Player";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import AdminJoinLinks from "./components/AdminJoinLinks";
+import { AdminAccess, PlayerAccess, PlayerSession } from "./components/GameAccess";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ThemeProvider defaultTheme="system" storageKey="admin-ui-theme">
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="admin" element={<Admin />} />
-          <Route path="admin/join-links" element={<AdminJoinLinks />} />
-          <Route path="join" element={<Join />} />
-          <Route path="player/:playerId" element={<Player />} />
+          <Route path="/" element={<PlayerSession><Home /></PlayerSession>} />
+          <Route path="admin" element={<AdminAccess><Admin /></AdminAccess>} />
+          <Route path="admin/join-links" element={<AdminAccess><AdminJoinLinks /></AdminAccess>} />
+          <Route path="join" element={<PlayerSession><Join /></PlayerSession>} />
+          <Route path="player/:playerId" element={<PlayerSession><PlayerAccess><Player /></PlayerAccess></PlayerSession>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <Toaster />

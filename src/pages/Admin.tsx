@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   createDummyPlayers,
   createGame,
@@ -36,6 +37,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const Admin = () => {
   const [activeTab, setActiveTab] = useState("stage");
+  const [isCreating, setIsCreating] = useState(false);
   const { data: game, loading: gameLoading } = useGame();
   const { data: players, loading: playersLoading } = usePlayers();
   const startGame = useStartGame();
@@ -50,6 +52,17 @@ const Admin = () => {
   const currentStage = GAME_STAGES[currentStageIndex] ?? -1;
   const isEvolutionStage = currentStage.type === GAME_STAGE_TYPE.EVOLUTION;
   const isCombatStage = currentStage.type === GAME_STAGE_TYPE.COMBAT;
+
+  async function handleCreateGame() {
+    setIsCreating(true);
+    try {
+      await createGame();
+    } catch {
+      toast.error("無法建立遊戲，請確認網路和後台權限後再試。");
+    } finally {
+      setIsCreating(false);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -70,7 +83,8 @@ const Admin = () => {
           <div className="flex flex-wrap gap-2">
             {(!game || game?.status === GAME_STATUS.ENDED) && (
               <Button
-                onClick={createGame}
+                onClick={handleCreateGame}
+                disabled={isCreating || gameLoading}
                 size="sm"
                 className="flex-1 sm:flex-none min-h-[44px]"
               >

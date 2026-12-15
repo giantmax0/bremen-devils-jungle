@@ -1,14 +1,19 @@
+import { get, ref, set } from "firebase/database";
 import { DB_PATH } from "../constants";
-
-import { useData, setData } from "../services/firebaseHelpers";
+import { auth, database } from "../firebaseConfig";
+import { useData } from "../services/firebaseHelpers";
 
 import { IPlayer } from "../interfaces";
 
 export const createPlayer = async (nickname: string) => {
-  const id = getRandomId();
+  const id = auth.currentUser?.uid;
+  if (!id) throw new Error("Player session is missing.");
+  const player = ref(database, `${DB_PATH.PLAYERS}/${id}`);
+  if ((await get(player)).exists()) return id;
+
   const createdAt = new Date().toISOString();
 
-  await setData(DB_PATH.PLAYERS + "/" + id, {
+  await set(player, {
     id,
     createdAt,
     nickname,
@@ -28,12 +33,4 @@ export const usePlayers = (): {
   loading: boolean;
 } => {
   return useData(DB_PATH.PLAYERS);
-};
-
-const getRandomId = () => {
-  let id = "";
-  for (let i = 0; i < 6; i++) {
-    id += Math.floor(Math.random() * 9).toString();
-  }
-  return id;
 };

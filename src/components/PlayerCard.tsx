@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Heart, Shield, SkipForward, Skull } from "lucide-react";
-import { getPlayerTypeLabel, getTraitLabel } from "@/utils/labelHelper";
+import { getPlayerElementLabel, getTraitLabel } from "@/utils/labelHelper";
 import type { IPlayer } from "@/interfaces";
 
 interface PlayerCardProps {
@@ -50,7 +50,7 @@ export const PlayerCard = ({
                 <div
                   className={`text-sm text-muted-foreground ${player.isDead ? "text-gray-400 dark:text-gray-500" : ""}`}
                 >
-                  {getPlayerTypeLabel(player.type)} • 元素 {player.elementCount}
+                  {getPlayerElementLabel(player.type, player.elementCount)}
                 </div>
               )}
             </div>

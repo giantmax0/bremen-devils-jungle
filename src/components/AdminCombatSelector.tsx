@@ -11,7 +11,7 @@ import { resetCombatState } from "@/utils/game";
 import { handlePlayerAttack } from "@/services/combatServices";
 import type { IGame } from "@/interfaces";
 import { GAME_STAGE_TYPE, GAME_STAGES } from "@/constants";
-import { getTraitLabel, getPlayerTypeLabel } from "@/utils/labelHelper";
+import { getTraitLabel, getPlayerElementLabel } from "@/utils/labelHelper";
 import { updateData } from "@/services/firebaseHelpers";
 import {
   Swords,
@@ -362,8 +362,7 @@ export const AdminCombatSelector = ({
                       player.isDead && "text-gray-400 dark:text-gray-500",
                     )}
                   >
-                    {getPlayerTypeLabel(player.type)} • 元素{" "}
-                    {player.elementCount}
+                    {getPlayerElementLabel(player.type, player.elementCount)}
                   </div>
 
                   {(player.isResting ||

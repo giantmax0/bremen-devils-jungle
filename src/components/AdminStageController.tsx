@@ -13,7 +13,6 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { IPlayer } from "@/interfaces";
 
 export const AdminStageController = () => {
   const { data: game } = useGame();
@@ -28,19 +27,16 @@ export const AdminStageController = () => {
   const clearCombatStates = async () => {
     if (!players) return;
 
-    const updates: Record<string, Partial<IPlayer>> = {};
+    const updates: Record<string, boolean> = {};
     Object.values(players).forEach((player) => {
-      updates[player.id] = {
-        ...player,
-        isResting: false,
-        protected: false,
-        isPassed: false,
-      };
-      if (player.hasUsedTailRegrowth != undefined) {
-        updates[player.id] = {
-          ...player,
-          hasUsedTailRegrowth: false,
-        };
+      updates[`${player.id}/isResting`] = false;
+      updates[`${player.id}/protected`] = false;
+      updates[`${player.id}/isPassed`] = false;
+      if (player.hasUsedTailRegrowth !== undefined) {
+        updates[`${player.id}/hasUsedTailRegrowth`] = false;
+      }
+      if (player.hasUsedMinionTailRegrowth !== undefined) {
+        updates[`${player.id}/hasUsedMinionTailRegrowth`] = false;
       }
     });
     if (Object.keys(updates).length > 0) {

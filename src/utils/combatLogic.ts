@@ -15,6 +15,7 @@ const updateDeathStatus = (player: IPlayer) => {
 const triggerParasiticTrait = (
   allPlayers: { [key: string]: IPlayer },
   previousHp: Record<string, number>,
+  sharpSpikesLosses: Record<string, number>,
   traitsTriggered: ITraitEffectLog[],
 ) => {
   for (const parasiteId in allPlayers) {
@@ -28,7 +29,8 @@ const triggerParasiticTrait = (
     ) {
       const hpBefore = previousHp[hostId] ?? 0;
       const hpAfter = allPlayers[hostId].hp;
-      const diff = hpAfter - hpBefore;
+      // Sharp Spikes is a separate cost before the combat reward.
+      const diff = hpAfter - hpBefore + (sharpSpikesLosses[hostId] ?? 0);
 
       if (diff > 0) {
         parasite.hp += diff;
@@ -43,9 +45,17 @@ const triggerParasiticTrait = (
   }
 };
 
-const triggerSharpSpikesTrait = (attacker: IPlayer, target: IPlayer): void => {
+const triggerSharpSpikesTrait = (
+  attacker: IPlayer,
+  target: IPlayer,
+  sharpSpikesLosses: Record<string, number>,
+): void => {
   if (target.evolutionCards?.includes(EVOLUTION_TRAITS.SHARP_SPIKES)) {
+    const hpBefore = attacker.hp;
     attacker.hp = Math.max(0, attacker.hp - 2);
+    const hpLost = hpBefore - attacker.hp;
+    sharpSpikesLosses[attacker.id] =
+      (sharpSpikesLosses[attacker.id] ?? 0) + hpLost;
   }
 };
 
@@ -161,6 +171,7 @@ const triggerLionKingTrait = (
   allPlayers: { [key: string]: IPlayer },
   game: IGame,
   traitsTriggered: ITraitEffectLog[],
+  sharpSpikesLosses: Record<string, number>,
 ): IPlayer => {
   let updatedTarget = { ...target };
 
@@ -180,6 +191,7 @@ const triggerLionKingTrait = (
         game.damage,
         allPlayers,
         game,
+        sharpSpikesLosses,
         true, // isMinionCombat
       );
 
@@ -260,8 +272,9 @@ const applyPostCombatTraitEffects = (
 const applyPreOutcomeEffects = (
   updatedAttacker: IPlayer,
   updatedTarget: IPlayer,
+  sharpSpikesLosses: Record<string, number>,
 ) => {
-  triggerSharpSpikesTrait(updatedAttacker, updatedTarget);
+  triggerSharpSpikesTrait(updatedAttacker, updatedTarget, sharpSpikesLosses);
 };
 
 /**
@@ -345,7 +358,9 @@ export const processCombatPhase = (
     };
   }
 
-  // Main combat resolution;
+  const sharpSpikesLosses: Record<string, number> = {};
+
+  // Main combat resolution.
   const result = resolveDirectCombat(
     attacker,
     target,
@@ -353,6 +368,7 @@ export const processCombatPhase = (
     game.damage,
     allPlayers,
     game,
+    sharpSpikesLosses,
   );
 
   // Reactive traits
@@ -362,6 +378,7 @@ export const processCombatPhase = (
     allPlayers,
     game,
     result.traitsTriggered,
+    sharpSpikesLosses,
   );
   result.target = { ...updatedTarget };
 
@@ -383,7 +400,12 @@ export const processCombatPhase = (
     ...result.target,
   };
 
-  triggerParasiticTrait(allPlayers, previousHp, result.traitsTriggered);
+  triggerParasiticTrait(
+    allPlayers,
+    previousHp,
+    sharpSpikesLosses,
+    result.traitsTriggered,
+  );
 
   return {
     ...result,
@@ -398,6 +420,7 @@ const resolveDirectCombat = (
   damage: number,
   allPlayers: { [key: string]: IPlayer },
   game: IGame,
+  sharpSpikesLosses: Record<string, number>,
   isMinionCombat: boolean = false,
 ) => {
   const playerCount = Object.keys(allPlayers).length;
@@ -410,7 +433,7 @@ const resolveDirectCombat = (
     ? target.hasUsedMinionTailRegrowth
     : target.hasUsedTailRegrowth;
 
-  applyPreOutcomeEffects(updatedAttacker, updatedTarget);
+  applyPreOutcomeEffects(updatedAttacker, updatedTarget, sharpSpikesLosses);
 
   const elementValid = _canAttackBasedOnElement(
     attacker,
@@ -418,13 +441,18 @@ const resolveDirectCombat = (
     maxElementCount,
     playerCount,
   );
-  const evolutionValid = _canAttackBasedOnEvolutionCards(attacker, target);
+  const attackerHasAdvantage = hasAmphibiousAdvantage(attacker, target);
+  const targetHasAdvantage = hasAmphibiousAdvantage(target, attacker);
+  const canWin =
+    attackerHasAdvantage === targetHasAdvantage
+      ? elementValid
+      : attackerHasAdvantage;
 
   updatedAttacker.hasFought = true;
   updatedTarget.hasFought = true;
   updatedAttacker.isResting = true;
 
-  const success = (elementValid || evolutionValid) && !updatedTarget.protected;
+  const success = canWin && !updatedTarget.protected;
 
   if (success) {
     updatedAttacker.hp += damage;
@@ -518,14 +546,6 @@ const _canAttackBasedOnElementCount = (
   }
 };
 
-const _canAttackBasedOnEvolutionCards = (
-  attacker: IPlayer,
-  target: IPlayer,
-) => {
-  if (
-    attacker.evolutionCards?.includes(EVOLUTION_TRAITS.AMPHIBIOUS) &&
-    attacker.type === target.type
-  )
-    return true;
-  return false;
-};
+const hasAmphibiousAdvantage = (player: IPlayer, opponent: IPlayer) =>
+  player.type === opponent.type &&
+  (player.evolutionCards?.includes(EVOLUTION_TRAITS.AMPHIBIOUS) ?? false);

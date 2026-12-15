@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-  createDummyPlayers,
+  createDummyPlayer,
   createGame,
   useGame,
   usePlayers,
@@ -38,6 +38,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 const Admin = () => {
   const [activeTab, setActiveTab] = useState("stage");
   const [isCreating, setIsCreating] = useState(false);
+  const [isAddingDummy, setIsAddingDummy] = useState(false);
   const { data: game, loading: gameLoading } = useGame();
   const { data: players, loading: playersLoading } = usePlayers();
   const startGame = useStartGame();
@@ -61,6 +62,19 @@ const Admin = () => {
       toast.error("無法建立遊戲，請確認網路和後台權限後再試。");
     } finally {
       setIsCreating(false);
+    }
+  }
+
+  async function handleAddDummy() {
+    setIsAddingDummy(true);
+    try {
+      if (!(await createDummyPlayer())) {
+        toast.info(`已達 ${PLAYER_COUNT.MAX} 人上限`);
+      }
+    } catch {
+      toast.error("無法新增測試玩家，請確認網路後再試。");
+    } finally {
+      setIsAddingDummy(false);
     }
   }
 
@@ -106,12 +120,14 @@ const Admin = () => {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={hasReachedMaxPlayers}
-                  onClick={() => createDummyPlayers(1, playerCount)}
+                  disabled={hasReachedMaxPlayers || isAddingDummy}
+                  onClick={handleAddDummy}
                   className="flex-1 sm:flex-none min-h-[44px]"
                 >
                   <Plus className="h-4 w-4 mr-1" />
-                  <span className="text-sm">測試玩家</span>
+                  <span className="text-sm">
+                    {isAddingDummy ? "新增中…" : "測試玩家"}
+                  </span>
                 </Button>
               </>
             )}

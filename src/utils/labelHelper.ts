@@ -15,6 +15,11 @@ export const getPlayerTypeLabel = (type: PLAYER_TYPE) => {
   return PLAYER_TYPE_LABELS[type as PLAYER_TYPE] || type;
 };
 
+export const getPlayerElementLabel = (type: PLAYER_TYPE, elementCount: number) => {
+  const label = getPlayerTypeLabel(type);
+  return type === PLAYER_TYPE.ELECTRIC ? label : `${label} • 元素 ${elementCount}`;
+};
+
 export const getTraitDescription = (trait: string) => {
   return TRAIT_DESCRIPTIONS[trait as EVOLUTION_TRAITS] || "";
 };

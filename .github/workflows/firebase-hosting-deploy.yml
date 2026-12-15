@@ -1,0 +1,64 @@
+name: Deploy Firebase Hosting
+
+on:
+  push:
+    branches:
+      - deploy/firebase-hosting
+
+concurrency:
+  group: bremen-firebase-hosting
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out the approved release
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          project_id: bremen-devils-jungle
+          workload_identity_provider: projects/155302587517/locations/global/workloadIdentityPools/bremen-github-deploy/providers/github
+          service_account: github-hosting-deploy@bremen-devils-jungle.iam.gserviceaccount.com
+      - name: Deploy Hosting
+        run: npx --yes firebase-tools@15.40.0 deploy --only hosting --project bremen-devils-jungle --non-interactive
+      - name: Verify the live release
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from urllib.request import urlopen
+          import re
+          import time
+
+          expected = re.search(r'src="([^"]+\.js)"', Path("dist/index.html").read_text())
+          if not expected:
+              raise SystemExit("Could not find the built JavaScript entry point")
+          for attempt in range(10):
+              try:
+                  url = f"https://bremen-devils-jungle.web.app/admin?verify=${{ github.sha }}-{attempt}"
+                  with urlopen(url, timeout=8) as response:
+                      if expected.group(1) in response.read().decode():
+                          print(f"Verified live asset: {expected.group(1)}")
+                          break
+              except OSError as error:
+                  print(error)
+              time.sleep(4)
+          else:
+              raise SystemExit("The live site did not serve the expected build")
+          PY

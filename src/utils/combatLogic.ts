@@ -206,6 +206,7 @@ export const processCombatPhase = (
   attacker: IPlayer;
   target: IPlayer;
   damageDealt: number;
+  interruptedBySpikes?: boolean;
   players: { [key: string]: IPlayer };
   traitsTriggered: ITraitEffectLog[];
 } => {
@@ -296,12 +297,15 @@ export const processCombatPhase = (
       });
     }
 
-    result.traitsTriggered.push({
-      trait: EVOLUTION_TRAITS.LION_KING,
-      sourceId: minion.id,
-      targetId: target.id,
-      damage: followUp.success ? -followUp.damageDealt : followUp.damageDealt,
-    }, ...followUp.traitsTriggered);
+    if (!followUp.interruptedBySpikes) {
+      result.traitsTriggered.push({
+        trait: EVOLUTION_TRAITS.LION_KING,
+        sourceId: minion.id,
+        targetId: target.id,
+        damage: followUp.success ? -followUp.damageDealt : followUp.damageDealt,
+      });
+    }
+    result.traitsTriggered.push(...followUp.traitsTriggered);
     allPlayers[minion.id] = { ...followUp.attacker, isResting: minion.isResting ?? false };
     result.target = followUp.target;
   }
@@ -345,6 +349,26 @@ const resolveDirectCombat = (
     : target.hasUsedTailRegrowth;
 
   applyPreOutcomeEffects(updatedAttacker, updatedTarget, sharpSpikesLosses);
+  if (updatedAttacker.hp === 0) {
+    updateDeathStatus(updatedAttacker);
+    updatedAttacker.isResting = true;
+    const damageDealt = attacker.hp;
+    traitsTriggered.push({
+      trait: EVOLUTION_TRAITS.SHARP_SPIKES,
+      sourceId: attacker.id,
+      targetId: target.id,
+      damage: damageDealt,
+    });
+    return {
+      success: false,
+      attacker: updatedAttacker,
+      target: updatedTarget,
+      damageDealt,
+      reason: "Attacker died to Sharp Spikes before attacking.",
+      interruptedBySpikes: true,
+      traitsTriggered,
+    };
+  }
 
   const elementValid = _canAttackBasedOnElement(
     attacker,

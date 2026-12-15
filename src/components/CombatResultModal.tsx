@@ -30,6 +30,7 @@ interface CombatResult {
   attacker: IPlayer;
   target: IPlayer;
   damageDealt: number;
+  interruptedBySpikes?: boolean;
   traitsTriggered: ITraitEffectLog[];
   players?: { [key: string]: IPlayer };
 }
@@ -198,7 +199,9 @@ export const CombatResultModal = ({
             ) : (
               <>
                 <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
-                <span className="text-red-700 dark:text-red-300">攻擊失敗</span>
+                <span className="text-red-700 dark:text-red-300">
+                  {result.interruptedBySpikes ? "尖刺致死，攻擊中止" : "攻擊失敗"}
+                </span>
               </>
             )}
           </DialogTitle>

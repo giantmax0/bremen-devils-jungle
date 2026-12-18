@@ -52,7 +52,7 @@ export enum EVOLUTION_TRAITS {
 
   // Second Round Evolution
   AMPHIBIOUS = "Amphibious", // The only combatant with this trait wins same-element matchups.
-  PARASITIC = "Parasitic", // During the attack phase, if the host gains HP, the parasite also gains the same amount of HP.
+  PARASITIC = "Parasitic", // The parasite copies the host's healing from a successful attack.
   FOREST_SCEPTER = "Forest Scepter", // During the attack phase, the owner can determine who goes first when an attack begins.
   TAIL_REGROWTH = "Tail Regrowth", // During the attack phase, the owner can discard 2 attack cards to preserve HP; the attacker still gains the HP bonus if the attack succeeds.
   SPECIES_EXTINCTION = "Species Extinction", // During the discussion phase, the owner can remove 5 HP from all players of a specific number of element. (Only once per game.)
@@ -88,9 +88,9 @@ export const TRAIT_DESCRIPTIONS: Record<EVOLUTION_TRAITS, string> = {
   [EVOLUTION_TRAITS.SHARP_SPIKES]: "被攻擊時攻擊者先失去2血量",
   [EVOLUTION_TRAITS.HORUS_EYE]: "討論階段可查看其他玩家血量",
   [EVOLUTION_TRAITS.AMPHIBIOUS]: "同元素交戰時，只有你擁有兩棲則你獲勝，攻守皆適用",
-  [EVOLUTION_TRAITS.PARASITIC]: "寄生目標獲得血量時自己也獲得相同血量",
+  [EVOLUTION_TRAITS.PARASITIC]: "宿主主動攻擊成功回血時，自己也獲得相同血量",
   [EVOLUTION_TRAITS.FOREST_SCEPTER]: "可決定攻擊順序",
-  [EVOLUTION_TRAITS.TAIL_REGROWTH]: "可棄2張攻擊卡保留血量",
+  [EVOLUTION_TRAITS.TAIL_REGROWTH]: "可棄2張攻擊卡抵銷本次攻擊的全部傷害，攻擊者仍可回血",
   [EVOLUTION_TRAITS.SPECIES_EXTINCTION]:
     "可移除特定元素所有玩家5血量（限一次）",
   [EVOLUTION_TRAITS.LION_KING]: "可指定一名手下，攻擊時手下也會攻擊",

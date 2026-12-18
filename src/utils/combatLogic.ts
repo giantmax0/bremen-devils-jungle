@@ -16,7 +16,6 @@ const shareParasiticHealing = (
   allPlayers: Record<string, IPlayer>,
   hostId: string,
   amount: number,
-  receivedHealing: Record<string, number>,
   traitsTriggered: ITraitEffectLog[],
 ) => {
   if (amount <= 0) return;
@@ -25,7 +24,6 @@ const shareParasiticHealing = (
         parasite.parasiticTargetId !== hostId ||
         !parasite.evolutionCards?.includes(EVOLUTION_TRAITS.PARASITIC)) continue;
     parasite.hp += amount;
-    receivedHealing[parasite.id] = (receivedHealing[parasite.id] ?? 0) + amount;
     traitsTriggered.push({
       trait: EVOLUTION_TRAITS.PARASITIC,
       sourceId: parasite.id,
@@ -35,23 +33,9 @@ const shareParasiticHealing = (
   }
 };
 
-type ShareAttackHealing = (
-  hostId: string,
-  amount: number,
-  effects: ITraitEffectLog[],
-) => void;
-
-const triggerSharpSpikesTrait = (
-  attacker: IPlayer,
-  target: IPlayer,
-  sharpSpikesLosses: Record<string, number>,
-): void => {
+const triggerSharpSpikesTrait = (attacker: IPlayer, target: IPlayer): void => {
   if (target.evolutionCards?.includes(EVOLUTION_TRAITS.SHARP_SPIKES)) {
-    const hpBefore = attacker.hp;
     attacker.hp = Math.max(0, attacker.hp - 2);
-    const hpLost = hpBefore - attacker.hp;
-    sharpSpikesLosses[attacker.id] =
-      (sharpSpikesLosses[attacker.id] ?? 0) + hpLost;
   }
 };
 
@@ -60,6 +44,7 @@ const triggerBloodthirstyTrait = (
   updatedTarget: IPlayer,
   success: boolean,
   traitsTriggered: ITraitEffectLog[],
+  tailBlocksDamage: boolean,
 ): void => {
   if (
     updatedAttacker.evolutionCards?.includes(EVOLUTION_TRAITS.BLOODTHIRSTY) ||
@@ -69,7 +54,9 @@ const triggerBloodthirstyTrait = (
     const loser = success ? updatedTarget : updatedAttacker;
 
     victor.hp += BLOODTHIRSTY_ADDITIONAL_AMOUNT;
-    loser.hp = Math.max(0, loser.hp - BLOODTHIRSTY_ADDITIONAL_AMOUNT);
+    if (!tailBlocksDamage) {
+      loser.hp = Math.max(0, loser.hp - BLOODTHIRSTY_ADDITIONAL_AMOUNT);
+    }
 
     traitsTriggered.push({
       trait: EVOLUTION_TRAITS.BLOODTHIRSTY,
@@ -114,22 +101,14 @@ const triggerTailRegrowthTrait = (
   traitsTriggered: ITraitEffectLog[],
   isMinionCombat: boolean = false,
 ): void => {
-  const tailTraitUsed = isMinionCombat
-    ? updatedTarget.hasUsedMinionTailRegrowth
-    : updatedTarget.hasUsedTailRegrowth;
-  if (
-    updatedTarget.evolutionCards?.includes(EVOLUTION_TRAITS.TAIL_REGROWTH) &&
-    tailTraitUsed
-  ) {
-    if (isMinionCombat) updatedTarget.hasUsedMinionTailRegrowth = false;
-    else updatedTarget.hasUsedTailRegrowth = false;
-    traitsTriggered.push({
-      trait: EVOLUTION_TRAITS.TAIL_REGROWTH,
-      sourceId: updatedAttacker.id,
-      targetId: updatedTarget.id,
-      damage: 0,
-    });
-  }
+  if (isMinionCombat) updatedTarget.hasUsedMinionTailRegrowth = false;
+  else updatedTarget.hasUsedTailRegrowth = false;
+  traitsTriggered.push({
+    trait: EVOLUTION_TRAITS.TAIL_REGROWTH,
+    sourceId: updatedAttacker.id,
+    targetId: updatedTarget.id,
+    damage: 0,
+  });
 };
 
 export const applyScavengerDeaths = (
@@ -154,18 +133,6 @@ export const applyScavengerDeaths = (
 };
 
 /**
- * Apply evolution trait effects that occur before the combat result is determined.
- * Example: SHARP_SPIKES — attacker takes damage before attacking.
- */
-const applyPreOutcomeEffects = (
-  updatedAttacker: IPlayer,
-  updatedTarget: IPlayer,
-  sharpSpikesLosses: Record<string, number>,
-) => {
-  triggerSharpSpikesTrait(updatedAttacker, updatedTarget, sharpSpikesLosses);
-};
-
-/**
  * Apply evolution trait effects that occur after combat.
  */
 const applyAfterCombatEffects = (
@@ -173,6 +140,7 @@ const applyAfterCombatEffects = (
   updatedTarget: IPlayer,
   success: boolean,
   traitsTriggered: ITraitEffectLog[],
+  tailBlocksDamage = false,
   onAttackHealing?: () => void,
 ) => {
   triggerBloodthirstyTrait(
@@ -180,6 +148,7 @@ const applyAfterCombatEffects = (
     updatedTarget,
     success,
     traitsTriggered,
+    tailBlocksDamage,
   );
   updateDeathStatus(updatedAttacker);
   updateDeathStatus(updatedTarget);
@@ -203,14 +172,9 @@ export const processCombatPhase = (
   players: { [key: string]: IPlayer };
   traitsTriggered: ITraitEffectLog[];
 } => {
-  // Record all players' hp at begging of combat
   const previouslyAlive = new Set(
     Object.values(allPlayers).filter((player) => !player.isDead && player.hp > 0).map((player) => player.id),
   );
-  const previousHp: Record<string, number> = {};
-  Object.keys(allPlayers).forEach((id) => {
-    previousHp[id] = allPlayers[id].hp;
-  });
 
   // Prevent attacking dead players or attacking as a dead player
   if (attacker.isDead || attacker.hp <= 0 || attacker.isResting) {
@@ -253,14 +217,6 @@ export const processCombatPhase = (
     };
   }
 
-  const sharpSpikesLosses: Record<string, number> = {};
-  const sharedAttackHealing: Record<string, number> = {};
-  const receivedHealing: Record<string, number> = {};
-  const shareAttackHealing: ShareAttackHealing = (hostId, amount, effects) => {
-    sharedAttackHealing[hostId] = (sharedAttackHealing[hostId] ?? 0) + amount;
-    shareParasiticHealing(allPlayers, hostId, amount, receivedHealing, effects);
-  };
-
   // Main combat resolution.
   const result = resolveDirectCombat(
     attacker,
@@ -269,8 +225,6 @@ export const processCombatPhase = (
     game.damage,
     allPlayers,
     game,
-    sharpSpikesLosses,
-    shareAttackHealing,
   );
 
   const minion = result.attacker.evolutionCards?.includes(EVOLUTION_TRAITS.LION_KING)
@@ -281,7 +235,7 @@ export const processCombatPhase = (
       !result.attacker.isDead && !result.target.isDead && !result.target.protected) {
     const followUp = resolveDirectCombat(
       minion, result.target, game.maxElementCount, game.damage,
-      allPlayers, game, sharpSpikesLosses, shareAttackHealing, true,
+      allPlayers, game, true,
     );
 
     if (followUp.success && !followUp.attacker.isDead) {
@@ -315,17 +269,6 @@ export const processCombatPhase = (
   const deaths = [...previouslyAlive].filter((id) => allPlayers[id].isDead);
   applyScavengerDeaths(allPlayers, deaths, result.traitsTriggered);
 
-  // Keep the existing settlement for other gains, excluding healing already copied.
-  const remainingHealing = Object.values(allPlayers).map((player) => ({
-    id: player.id,
-    amount: player.hp - (previousHp[player.id] ?? 0) +
-      (sharpSpikesLosses[player.id] ?? 0) -
-      (sharedAttackHealing[player.id] ?? 0) - (receivedHealing[player.id] ?? 0),
-  }));
-  for (const { id, amount } of remainingHealing) {
-    shareParasiticHealing(allPlayers, id, amount, receivedHealing, result.traitsTriggered);
-  }
-
   return {
     ...result,
     players: allPlayers,
@@ -339,8 +282,6 @@ const resolveDirectCombat = (
   damage: number,
   allPlayers: { [key: string]: IPlayer },
   game: IGame,
-  sharpSpikesLosses: Record<string, number>,
-  shareAttackHealing: ShareAttackHealing,
   isMinionCombat: boolean = false,
 ) => {
   const playerCount = Object.keys(allPlayers).length;
@@ -352,11 +293,7 @@ const resolveDirectCombat = (
 
   const traitsTriggered: ITraitEffectLog[] = [];
 
-  const tailTraitUsed = isMinionCombat
-    ? target.hasUsedMinionTailRegrowth
-    : target.hasUsedTailRegrowth;
-
-  applyPreOutcomeEffects(updatedAttacker, updatedTarget, sharpSpikesLosses);
+  triggerSharpSpikesTrait(updatedAttacker, updatedTarget);
   if (updatedAttacker.hp === 0) {
     updateDeathStatus(updatedAttacker);
     updatedAttacker.isResting = true;
@@ -398,17 +335,15 @@ const resolveDirectCombat = (
   const success = canWin && !updatedTarget.protected;
 
   if (success) {
+    const tailBlocksDamage = !!(
+      target.evolutionCards?.includes(EVOLUTION_TRAITS.TAIL_REGROWTH) &&
+      (isMinionCombat ? target.hasUsedMinionTailRegrowth : target.hasUsedTailRegrowth)
+    );
     const hpBeforeReward = updatedAttacker.hp;
     updatedAttacker.hp += damage;
-    // Check if target used TAIL_REGROWTH trait
-    triggerTailRegrowthTrait(updatedAttacker, updatedTarget, traitsTriggered, isMinionCombat);
-    if (
-      !(
-        updatedTarget.evolutionCards?.includes(
-          EVOLUTION_TRAITS.TAIL_REGROWTH,
-        ) && tailTraitUsed
-      )
-    ) {
+    if (tailBlocksDamage) {
+      triggerTailRegrowthTrait(updatedAttacker, updatedTarget, traitsTriggered, isMinionCombat);
+    } else {
       // Normal damage application
       updatedTarget.hp = Math.max(0, updatedTarget.hp - damage);
       updatedTarget.protected = game.round === undefined || game.round <= 2;
@@ -420,12 +355,18 @@ const resolveDirectCombat = (
       updatedTarget,
       success,
       traitsTriggered,
+      tailBlocksDamage,
       () => {
         // A surviving minion's shared reward excludes the portion paid to the Lion King.
         const transfer = isMinionCombat && !isDeadlyPoisonTriggered(updatedTarget)
           ? Math.min(LION_KING_HEAL_AMOUNT, updatedAttacker.hp)
           : 0;
-        shareAttackHealing(attacker.id, updatedAttacker.hp - hpBeforeReward - transfer, traitsTriggered);
+        shareParasiticHealing(
+          allPlayers,
+          attacker.id,
+          updatedAttacker.hp - hpBeforeReward - transfer,
+          traitsTriggered,
+        );
       },
     );
   } else {

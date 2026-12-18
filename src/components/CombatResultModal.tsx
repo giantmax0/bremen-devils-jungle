@@ -74,6 +74,20 @@ export const CombatResultModal = ({
         effect.sourceId === attackerId && effect.targetId === targetId,
     );
 
+  const deathEffectMessages = result.traitsTriggered.flatMap((effect) => {
+    if (effect.trait === EVOLUTION_TRAITS.DEADLY_POISON) {
+      const defender = getPlayerInfo(effect.sourceId).nickname;
+      const attacker = getPlayerInfo(effect.targetId).nickname;
+      return [`${defender} 死亡時觸發劇毒，攻擊者 ${attacker} 失去 ${effect.damage} 點生命值並死亡。`];
+    }
+    if (effect.trait === EVOLUTION_TRAITS.SCAVENGER) {
+      const scavenger = getPlayerInfo(effect.sourceId).nickname;
+      const deceased = getPlayerInfo(effect.targetId).nickname;
+      return [`${deceased} 死亡，${scavenger} 因食腐回復 ${Math.abs(effect.damage)} 點生命值。`];
+    }
+    return [];
+  });
+
   // Process all trait effects for the "Other Effects" section
   const processTraitEffects = () => {
     const effects: Array<{
@@ -86,6 +100,9 @@ export const CombatResultModal = ({
     }> = [];
 
     result.traitsTriggered.forEach((effect) => {
+      if (effect.trait === EVOLUTION_TRAITS.DEADLY_POISON ||
+          effect.trait === EVOLUTION_TRAITS.SCAVENGER) return;
+
       // For traits that affect the source player (trait holder)
       if (effect.sourceId && effect.damage !== 0) {
         const sourcePlayer = getPlayerInfo(effect.sourceId);
@@ -150,7 +167,7 @@ export const CombatResultModal = ({
           return;
         }
 
-        // For traits like Scavenger where target gains HP (negative damage)
+        // For effects with negative damage, the target gains HP.
         if (effect.damage < 0) {
           effects.push({
             playerId: effect.targetId,
@@ -323,7 +340,7 @@ export const CombatResultModal = ({
             </div>
 
             {/* Other Effects Section */}
-            {otherEffects.length > 0 && (
+            {(deathEffectMessages.length > 0 || otherEffects.length > 0) && (
               <>
                 <Separator />
                 <div className="space-y-2">
@@ -334,6 +351,11 @@ export const CombatResultModal = ({
 
                   <div className="bg-gray-50 dark:bg-gray-900/20 p-3 rounded border border-gray-200 dark:border-gray-700">
                     <div className="space-y-1">
+                      {deathEffectMessages.map((message, index) => (
+                        <p key={index} className="text-xs leading-relaxed">
+                          {message}
+                        </p>
+                      ))}
                       {otherEffects.map((effect, index) => (
                         <div
                           key={index}

@@ -279,7 +279,7 @@ const Admin = () => {
                 {players && game && (
                   <AdminTraitAssignment
                     players={players}
-                    currentRound={game.round || 1}
+                    game={game}
                   />
                 )}
               </TabsContent>

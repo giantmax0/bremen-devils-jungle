@@ -13,8 +13,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "sonner";
-import type { IPlayer } from "@/interfaces";
-import { EVOLUTION_TRAITS } from "@/constants";
+import { get, ref } from "firebase/database";
+import type { IGame, IPlayer } from "@/interfaces";
+import { DB_PATH, EVOLUTION_TRAITS, GAME_STATUS } from "@/constants";
+import { database } from "@/firebaseConfig";
 import {
   getTraitLabel,
   getPlayerTypeLabel,
@@ -43,12 +45,19 @@ import {
 
 interface AdminTraitAssignmentProps {
   players: { [key: string]: IPlayer };
-  currentRound: number;
+  game: IGame;
 }
+
+const getMaxBid = (hp: number) => Math.max(0, hp - 1);
+
+const getBidDiscount = (player: IPlayer, bid: number) =>
+  player.evolutionCards?.includes(EVOLUTION_TRAITS.GENE_MUTATION)
+    ? Math.min(3, bid)
+    : 0;
 
 export const AdminTraitAssignment = ({
   players,
-  currentRound,
+  game,
 }: AdminTraitAssignmentProps) => {
   const [selectedTraits, setSelectedTraits] = useState<{
     [playerId: string]: string;
@@ -61,6 +70,7 @@ export const AdminTraitAssignment = ({
   }>({});
   const [expandedPlayer, setExpandedPlayer] = useState<string | null>(null);
 
+  const currentRound = game.round ?? 1;
   const availableTraits = getAvailableTraits(currentRound);
 
   // Create a map of which traits are already assigned to which players
@@ -139,8 +149,7 @@ export const AdminTraitAssignment = ({
     const player = players[playerId];
     if (!player) return;
 
-    // Ensure HP deduction doesn't exceed current HP or go below 0
-    const clampedValue = Math.max(0, Math.min(value, player.hp));
+    const clampedValue = Math.max(0, Math.min(value, getMaxBid(player.hp)));
     setHpDeductions((prev) => ({
       ...prev,
       [playerId]: clampedValue,
@@ -151,83 +160,72 @@ export const AdminTraitAssignment = ({
     const selectedTrait = selectedTraits[playerId] as EVOLUTION_TRAITS;
     const hpDeduction = hpDeductions[playerId] || 0;
 
-    if (!selectedTrait) {
+    if (!availableTraits.includes(selectedTrait)) {
       toast.error("請先選擇一個性狀");
       return;
-    }
-
-    const player = players[playerId];
-    if (!player) {
-      toast.error("找不到玩家");
-      return;
-    }
-
-    if (player.isDead) {
-      toast.error("無法為已死亡的玩家分配性狀");
-      return;
-    }
-
-    // Check if player already has this trait
-    if (player.evolutionCards?.includes(selectedTrait)) {
-      toast.error(
-        `${player.nickname} 已經擁有 ${getTraitLabel(selectedTrait)} 性狀`,
-      );
-      return;
-    }
-
-    // Check if trait is already assigned to another player
-    if (isTraitAssignedToAnyPlayer(selectedTrait, playerId)) {
-      const assignedPlayer = getPlayerWithTrait(selectedTrait);
-      toast.error(
-        `${getTraitLabel(selectedTrait)} 性狀已分配給 ${assignedPlayer?.nickname}`,
-      );
-      return;
-    }
-
-    // Apply GENETIC_MUTATION effect if player already has it and there's HP deduction
-    let finalHpDeduction = hpDeduction;
-    let geneticMutationReduction = 0;
-
-    if (
-      hpDeduction > 0 &&
-      player.evolutionCards?.includes(EVOLUTION_TRAITS.GENE_MUTATION)
-    ) {
-      geneticMutationReduction = Math.min(3, hpDeduction);
-      finalHpDeduction = Math.max(0, hpDeduction - 3);
     }
 
     setAssigningTraits((prev) => ({ ...prev, [playerId]: true }));
 
     try {
-      const currentTraits = player.evolutionCards || [];
-      const updatedTraits = [...currentTraits, selectedTrait];
-      const newHp = Math.max(0, player.hp - finalHpDeduction);
-
-      // Prepare update data
-      const updatePayload: Partial<IPlayer> = {
-        evolutionCards: updatedTraits,
-        hp: newHp,
-        isDead: newHp <= 0,
-      };
-
-      await updateData(`players/${playerId}`, updatePayload);
-
-      // Create success message
-      let message = `已為 ${player.nickname} 分配 ${getTraitLabel(selectedTrait)} 性狀`;
-
-      if (finalHpDeduction > 0) {
-        message += ` 並扣除 ${finalHpDeduction} 點血量`;
+      const [gameSnapshot, playerSnapshot] = await Promise.all([
+        get(ref(database, DB_PATH.GAME)),
+        get(ref(database, DB_PATH.PLAYERS)),
+      ]);
+      const currentGame = gameSnapshot.val() as IGame | null;
+      if (!currentGame || currentGame.status === GAME_STATUS.JOINING ||
+          currentGame.status !== game.status ||
+          currentGame.createdAt !== game.createdAt ||
+          currentGame.stageIndex !== game.stageIndex) {
+        toast.error("拍賣階段已變更，請重新確認。");
+        return;
       }
 
-      if (geneticMutationReduction > 0) {
-        message += `（基因突變減少 ${geneticMutationReduction} 點傷害）`;
+      const currentPlayers = playerSnapshot.val() as Record<string, IPlayer> | null;
+      const player = currentPlayers?.[playerId];
+      if (!player || player.isDead || player.hp <= 0) {
+        toast.error("找不到可得標的存活玩家。");
+        return;
+      }
+      if (!Number.isInteger(hpDeduction) || hpDeduction < 0 ||
+          hpDeduction > getMaxBid(player.hp)) {
+        toast.error(`出價必須低於目前血量（${player.hp}），請調整出價。`);
+        return;
       }
 
-      if (newHp <= 0) {
-        message += ` - 玩家已死亡`;
+      const label = getTraitLabel(selectedTrait);
+      const owner = Object.values(currentPlayers ?? {}).find(
+        (candidate) => candidate.evolutionCards?.includes(selectedTrait),
+      );
+      if (owner) {
+        toast.error(`${label} 已分配給 ${owner.nickname}。`);
+        return;
       }
 
-      toast.success(message);
+      const discount = getBidDiscount(player, hpDeduction);
+      const paidHp = hpDeduction - discount;
+      const remainingHp = player.hp - paidHp;
+      const description = `第 ${currentRound} 回合，${player.nickname} 以 ${hpDeduction} 血得標「${label}」，實付 ${paidHp} 血${discount > 0 ? `（基因突變減免 ${discount} 血）` : ""}，剩餘 ${remainingHp} 血。`;
+      const path = `${DB_PATH.PLAYERS}/${player.id}`;
+
+      await updateData("/", {
+        [`${path}/evolutionCards`]: [...(player.evolutionCards ?? []), selectedTrait],
+        [`${path}/hp`]: remainingHp,
+        [`${DB_PATH.TRADING_LOGS}/auction-${crypto.randomUUID()}`]: {
+          timestamp: new Date().toISOString(),
+          type: "auction-award",
+          round: currentRound,
+          playerId: player.id,
+          trait: selectedTrait,
+          bidHp: hpDeduction,
+          paidHp,
+          discountHp: discount,
+          remainingHp,
+          description,
+        },
+      });
+
+      toast.success(description);
 
       // Clear the selected trait, HP deduction and collapse the player
       setSelectedTraits((prev) => {
@@ -299,18 +297,10 @@ export const AdminTraitAssignment = ({
                 const selectedTrait = selectedTraits[player.id];
                 const hpDeduction = hpDeductions[player.id] || 0;
 
-                // Calculate final HP deduction with GENETIC_MUTATION effect
-                let finalHpDeduction = hpDeduction;
-                let geneticMutationReduction = 0;
-                const hasGeneticMutation = player.evolutionCards?.includes(
-                  EVOLUTION_TRAITS.GENE_MUTATION,
-                );
-
-                if (hpDeduction > 0 && hasGeneticMutation) {
-                  geneticMutationReduction = Math.min(3, hpDeduction);
-                  finalHpDeduction = Math.max(0, hpDeduction - 3);
-                }
-
+                const maxBid = getMaxBid(player.hp);
+                const bidExceedsLimit = hpDeduction > maxBid;
+                const geneticMutationReduction = getBidDiscount(player, hpDeduction);
+                const finalHpDeduction = hpDeduction - geneticMutationReduction;
                 const resultingHp = player.hp - finalHpDeduction;
 
                 return (
@@ -593,7 +583,7 @@ export const AdminTraitAssignment = ({
                                       {hpDeduction}
                                     </span>
                                     <span className="text-xs text-muted-foreground">
-                                      扣除血量
+                                      得標出價
                                     </span>
                                   </div>
 
@@ -606,19 +596,19 @@ export const AdminTraitAssignment = ({
                                       handleHpDeductionChange(
                                         player.id,
                                         Math.min(
-                                          player.hp,
+                                          maxBid,
                                           (hpDeductions[player.id] || 0) + 1,
                                         ),
                                       )
                                     }
-                                    disabled={hpDeduction >= player.hp}
+                                    disabled={hpDeduction >= maxBid}
                                   >
                                     <span className="text-lg font-bold">+</span>
                                   </Button>
                                 </div>
 
                                 {/* HP Preview with GENETIC_MUTATION effect */}
-                                <div className="flex items-center gap-2 text-sm bg-muted/50 p-3 rounded border">
+                                <div className={bidExceedsLimit ? "hidden" : "flex items-center gap-2 text-sm bg-muted/50 p-3 rounded border"}>
                                   <Heart className="h-4 w-4 text-red-500" />
                                   <span className="font-medium">
                                     血量變化：
@@ -627,9 +617,7 @@ export const AdminTraitAssignment = ({
                                   <ArrowRight className="h-4 w-4 text-muted-foreground" />
                                   <span
                                     className={`font-mono font-bold ${
-                                      resultingHp === 0
-                                        ? "text-red-600"
-                                        : resultingHp < player.hp
+                                      resultingHp < player.hp
                                           ? "text-orange-600"
                                           : "text-foreground"
                                     }`}
@@ -641,15 +629,10 @@ export const AdminTraitAssignment = ({
                                       (-{finalHpDeduction})
                                     </span>
                                   )}
-                                  {resultingHp <= 0 && (
-                                    <span className="text-xs bg-red-100 dark:bg-red-900/60 text-red-600 dark:text-red-400 px-2 py-1 rounded ml-2">
-                                      將死亡
-                                    </span>
-                                  )}
                                 </div>
 
                                 {/* GENETIC_MUTATION effect indicator */}
-                                {hasGeneticMutation && hpDeduction > 0 && (
+                                {!bidExceedsLimit && geneticMutationReduction > 0 && (
                                   <div className="bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-lg p-3">
                                     <div className="flex items-center gap-2 text-purple-800 dark:text-purple-300">
                                       <Zap className="h-4 w-4" />
@@ -658,11 +641,16 @@ export const AdminTraitAssignment = ({
                                       </span>
                                     </div>
                                     <div className="text-xs text-purple-600 dark:text-purple-400 mt-1">
-                                      性狀分配時傷害減少{" "}
-                                      {geneticMutationReduction} 點 （原本{" "}
+                                      得標後減免{" "}
+                                      {geneticMutationReduction} 血（出價{" "}
                                       {hpDeduction} → 實際 {finalHpDeduction}）
                                     </div>
                                   </div>
+                                )}
+                                {bidExceedsLimit && (
+                                  <p role="alert" className="text-sm text-red-600">
+                                    出價必須低於目前血量，請調整出價。
+                                  </p>
                                 )}
                               </div>
                             )}
@@ -673,7 +661,8 @@ export const AdminTraitAssignment = ({
                               disabled={
                                 !selectedTraits[player.id] ||
                                 isAssigning ||
-                                player.isDead
+                                player.isDead ||
+                                bidExceedsLimit
                               }
                               className="w-full min-h-[44px] mt-4"
                               size="lg"
@@ -691,7 +680,6 @@ export const AdminTraitAssignment = ({
                                     {selectedTrait &&
                                       finalHpDeduction > 0 &&
                                       ` (扣除 ${finalHpDeduction} HP)`}
-                                    {resultingHp <= 0 && " - 玩家將死亡"}
                                   </span>
                                 </div>
                               )}

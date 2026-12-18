@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import clsx from "clsx";
 import { toast } from "sonner";
 import { processCombatPhase } from "@/utils/combatLogic";
-import { resetCombatState } from "@/utils/game";
-import { handlePlayerAttack } from "@/services/combatServices";
+import { getStartingHp } from "@/utils/game";
+import { COMBAT_CHANGED, handlePlayerAttack, resetCombatState } from "@/services/combatServices";
 import type { IGame } from "@/interfaces";
 import { GAME_STAGE_TYPE, GAME_STAGES } from "@/constants";
 import { getTraitLabel, getPlayerElementLabel } from "@/utils/labelHelper";
@@ -183,7 +183,6 @@ export const AdminCombatSelector = ({
       const result = await handlePlayerAttack(
         attackerPlayer,
         updatedTarget,
-        allPlayers,
         game,
       );
 
@@ -193,7 +192,12 @@ export const AdminCombatSelector = ({
 
       // Don't reset selection here - wait for modal confirmation
     } catch (error) {
-      toast.error("戰鬥處理失敗");
+      if (error instanceof Error && error.message === COMBAT_CHANGED) {
+        toast.error(COMBAT_CHANGED);
+        handleReset();
+      } else {
+        toast.error("戰鬥處理失敗");
+      }
       console.error("Combat error:", error);
     } finally {
       setIsAttacking(false);
@@ -306,14 +310,19 @@ export const AdminCombatSelector = ({
   };
 
   const handleResetAllCombatState = async () => {
+    const playerCount = Object.keys(allPlayers).length;
+    const hp = getStartingHp(playerCount);
+    if (!window.confirm(`確定將所有玩家重置為 ${hp} 血？已死亡玩家會復活，戰鬥狀態會清除。此次重置會記入戰鬥日誌。`)) return;
     setIsResetting(true);
 
     try {
-      await resetCombatState(allPlayers);
+      await resetCombatState(game, playerCount);
       toast.success(`已重置所有玩家的血量與戰鬥狀態`);
       handleReset();
     } catch (error) {
-      toast.error("重置戰鬥狀態失敗");
+      toast.error(error instanceof Error && error.message === COMBAT_CHANGED
+        ? "戰鬥狀態已更新，請確認目前狀態後再重置。"
+        : "重置戰鬥狀態失敗");
       console.error("Error resetting combat state:", error);
     } finally {
       setIsResetting(false);

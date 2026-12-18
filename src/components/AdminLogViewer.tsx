@@ -62,6 +62,21 @@ export const AdminLogViewer = () => {
       <ScrollArea className="h-[400px] pr-2">
         <div className="space-y-3">
           {logs.map((log) => {
+            if (log.type === "combat-reset") {
+              return (
+                <div key={log.id} className="rounded-lg border p-3 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="outline">主持人重置</Badge>
+                    <span className="text-xs text-muted-foreground">
+                      {formatTimestamp(log.timestamp)}
+                    </span>
+                  </div>
+                  <p className="mt-2">
+                    主持人重置血量與戰鬥狀態。{log.playerCount} 位玩家恢復至 {log.hp} 血，已死亡玩家復活。
+                  </p>
+                </div>
+              );
+            }
             if (log.type === "trait-effect") {
               // Get player names with fallback
               const sourceName = getPlayerName(log.sourceId);

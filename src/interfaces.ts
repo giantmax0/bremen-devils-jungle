@@ -37,6 +37,7 @@ export interface IGame {
   createdAt: string;
   status: GAME_STATUS;
   stageIndex: number;
+  combatRevision?: number;
   round?: number;
   maxElementCount: number;
   damage: number;

@@ -68,6 +68,12 @@ export const CombatResultModal = ({
     };
   };
 
+  const wasBlockedByTail = (attackerId: string, targetId: string) =>
+    result.traitsTriggered.some(
+      (effect) => effect.trait === EVOLUTION_TRAITS.TAIL_REGROWTH &&
+        effect.sourceId === attackerId && effect.targetId === targetId,
+    );
+
   // Process all trait effects for the "Other Effects" section
   const processTraitEffects = () => {
     const effects: Array<{
@@ -107,14 +113,16 @@ export const CombatResultModal = ({
             hpChange: effect.damage,
             isSource: true,
           });
-          effects.push({
-            playerId: effect.targetId,
-            playerNumber: targetPlayer.number,
-            playerName: targetPlayer.nickname,
-            trait: getTraitLabel(effect.trait),
-            hpChange: -effect.damage,
-            isSource: true,
-          });
+          if (!wasBlockedByTail(effect.sourceId, effect.targetId)) {
+            effects.push({
+              playerId: effect.targetId,
+              playerNumber: targetPlayer.number,
+              playerName: targetPlayer.nickname,
+              trait: getTraitLabel(effect.trait),
+              hpChange: -effect.damage,
+              isSource: true,
+            });
+          }
         }
 
         // For other traits where source takes damage (like Sharp Spikes)
@@ -224,9 +232,11 @@ export const CombatResultModal = ({
                 </span>
               </div>
               <div className="text-center text-sm font-semibold">
-                {result.success
-                  ? `造成 ${result.damageDealt} 點傷害`
-                  : `失去 ${result.damageDealt} 點血量`}
+                {wasBlockedByTail(originalAttacker.id, originalTarget.id)
+                  ? "斷尾求生抵銷本次攻擊傷害"
+                  : result.success
+                    ? `造成 ${result.damageDealt} 點傷害`
+                    : `失去 ${result.damageDealt} 點血量`}
               </div>
             </div>
 

@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { AdminCombatSelector } from "@/components/AdminCombatSelector";
 import { AdminStageController } from "@/components/AdminStageController";
+import { AdminSpeciesExtinction } from "@/components/AdminSpeciesExtinction";
 import { AdminHpController } from "@/components/AdminHpController";
 import { AdminTraitAssignment } from "@/components/AdminTraitAssignment";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -270,6 +271,9 @@ const Admin = () => {
                 </CardHeader>
                 <CardContent className="pt-0">
                   <AdminStageController />
+                  {game && players && currentStage.type === GAME_STAGE_TYPE.DISCUSSION && (
+                    <AdminSpeciesExtinction game={game} players={players} />
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>

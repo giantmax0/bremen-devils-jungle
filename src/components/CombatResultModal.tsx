@@ -9,7 +9,6 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -76,144 +75,43 @@ export const CombatResultModal = ({
         effect.sourceId === attackerId && effect.targetId === targetId,
     );
 
-  const deathEffectMessages = result.traitsTriggered.flatMap((effect) => {
-    if (effect.trait === EVOLUTION_TRAITS.DEADLY_POISON) {
-      const defender = getPlayerInfo(effect.sourceId).nickname;
-      const attacker = getPlayerInfo(effect.targetId).nickname;
-      return [`${defender} 死亡時觸發劇毒，攻擊者 ${attacker} 失去 ${effect.damage} 點生命值並死亡。`];
+  const traitMessages = result.traitsTriggered.map((effect) => {
+    const source = getPlayerInfo(effect.sourceId).nickname;
+    const target = getPlayerInfo(effect.targetId).nickname;
+    const amount = Math.abs(effect.damage);
+    switch (effect.trait) {
+      case EVOLUTION_TRAITS.SHARP_SPIKES:
+        return `${source} 的尖刺先讓 ${target} 失去 ${amount} 點生命值。`;
+      case EVOLUTION_TRAITS.DEADLY_POISON:
+        return `${source} 死亡時觸發劇毒，${target} 失去 ${amount} 點生命值並死亡。`;
+      case EVOLUTION_TRAITS.SCAVENGER:
+        return `${source} 因 ${target} 死亡觸發食腐，回復 ${amount} 點生命值。`;
+      case EVOLUTION_TRAITS.BLOODTHIRSTY:
+        return effect.note === "blocked-by-tail"
+          ? `${source} 觸發嗜血，多回復 ${amount} 點生命值，額外傷害被斷尾抵銷。`
+          : `${source} 觸發嗜血，多回復 ${amount} 點生命值，${target} 額外承受 ${amount} 點傷害。`;
+      case EVOLUTION_TRAITS.TAIL_REGROWTH:
+        return `${target} 觸發斷尾，抵銷本次攻擊傷害。`;
+      case EVOLUTION_TRAITS.PARASITIC:
+        return `${source} 觸發寄生，從宿主 ${target} 分享 ${amount} 點回血。`;
+      case EVOLUTION_TRAITS.HIBERNATION:
+        return `${source} 觸發冬眠，本階段無法被攻擊。`;
+      case EVOLUTION_TRAITS.AMPHIBIOUS:
+        return `${source} 觸發兩棲，同元素交戰時獲勝。`;
+      case EVOLUTION_TRAITS.LION_KING:
+        if (effect.note === "tribute") return `爪牙 ${target} 奉獻 ${amount} 點生命值給獅子王 ${source}。`;
+        return `獅子王的爪牙 ${source} 追擊 ${target}${effect.note === "interrupted"
+          ? "，因尖刺中止。" : effect.note === "win" ? "，追擊成功。" : "，追擊失敗。"}`;
+      default:
+        return `${source} 觸發 ${getTraitLabel(effect.trait)}。`;
     }
-    if (effect.trait === EVOLUTION_TRAITS.SCAVENGER) {
-      const scavenger = getPlayerInfo(effect.sourceId).nickname;
-      const deceased = getPlayerInfo(effect.targetId).nickname;
-      return [`${deceased} 死亡，${scavenger} 因食腐回復 ${Math.abs(effect.damage)} 點生命值。`];
-    }
-    return [];
   });
-
-  // Process all trait effects for the "Other Effects" section
-  const processTraitEffects = () => {
-    const effects: Array<{
-      playerId: string;
-      playerNumber: number;
-      playerName: string;
-      trait: string;
-      hpChange: number;
-      isSource: boolean;
-    }> = [];
-
-    result.traitsTriggered.forEach((effect) => {
-      if (effect.trait === EVOLUTION_TRAITS.DEADLY_POISON ||
-          effect.trait === EVOLUTION_TRAITS.SCAVENGER) return;
-
-      // For traits that affect the source player (trait holder)
-      if (effect.sourceId && effect.damage !== 0) {
-        const sourcePlayer = getPlayerInfo(effect.sourceId);
-        const targetPlayer = getPlayerInfo(effect.targetId);
-
-        // Special handling for Parasitic - the parasite (source) gains HP
-        if (effect.trait === EVOLUTION_TRAITS.PARASITIC && effect.damage < 0) {
-          effects.push({
-            playerId: effect.sourceId,
-            playerNumber: sourcePlayer.number,
-            playerName: sourcePlayer.nickname,
-            trait: getTraitLabel(effect.trait),
-            hpChange: Math.abs(effect.damage), // Convert negative damage to positive HP gain
-            isSource: true,
-          });
-        }
-
-        // Special handling for Bloodthirst
-        if (effect.trait === EVOLUTION_TRAITS.BLOODTHIRSTY) {
-          effects.push({
-            playerId: effect.sourceId,
-            playerNumber: sourcePlayer.number,
-            playerName: sourcePlayer.nickname,
-            trait: getTraitLabel(effect.trait),
-            hpChange: effect.damage,
-            isSource: true,
-          });
-          if (!wasBlockedByTail(effect.sourceId, effect.targetId)) {
-            effects.push({
-              playerId: effect.targetId,
-              playerNumber: targetPlayer.number,
-              playerName: targetPlayer.nickname,
-              trait: getTraitLabel(effect.trait),
-              hpChange: -effect.damage,
-              isSource: true,
-            });
-          }
-        }
-
-        // For other traits where source takes damage (like Sharp Spikes)
-        else if (effect.damage !== 0 && effect.sourceId !== effect.targetId) {
-          effects.push({
-            playerId: effect.sourceId,
-            playerNumber: sourcePlayer.number,
-            playerName: sourcePlayer.nickname,
-            trait: getTraitLabel(effect.trait),
-            hpChange: -effect.damage, // Damage becomes negative HP change
-            isSource: true,
-          });
-        }
-      }
-
-      // For traits that affect the target player
-      if (effect.targetId && effect.damage !== 0) {
-        const targetPlayer = getPlayerInfo(effect.targetId);
-
-        // Skip if this is the main combat participants (already shown above)
-        if (
-          effect.targetId === originalAttacker.id ||
-          effect.targetId === originalTarget.id
-        ) {
-          return;
-        }
-
-        // For effects with negative damage, the target gains HP.
-        if (effect.damage < 0) {
-          effects.push({
-            playerId: effect.targetId,
-            playerNumber: targetPlayer.number,
-            playerName: targetPlayer.nickname,
-            trait: getTraitLabel(effect.trait),
-            hpChange: Math.abs(effect.damage), // Convert negative damage to positive HP gain
-            isSource: false,
-          });
-        }
-        // For traits where target takes damage
-        else if (effect.damage > 0) {
-          effects.push({
-            playerId: effect.targetId,
-            playerNumber: targetPlayer.number,
-            playerName: targetPlayer.nickname,
-            trait: getTraitLabel(effect.trait),
-            hpChange: -effect.damage, // Damage becomes negative HP change
-            isSource: false,
-          });
-        }
-      }
-    });
-
-    // Remove duplicates and sort by player number
-    const uniqueEffects = effects.filter(
-      (effect, index, self) =>
-        index ===
-        self.findIndex(
-          (e) =>
-            e.playerId === effect.playerId &&
-            e.trait === effect.trait &&
-            e.hpChange === effect.hpChange,
-        ),
-    );
-
-    return uniqueEffects.sort((a, b) => a.playerNumber - b.playerNumber);
-  };
-
-  const otherEffects = processTraitEffects();
-  const killRewardMessages = result.killRewards.map(({ killerId, victimId, hp }) =>
-    `${getPlayerInfo(killerId).nickname} 擊殺 ${getPlayerInfo(victimId).nickname}，獲得 ${hp} 點生命值。`,
-  );
-  const effectMessages = [...killRewardMessages, ...deathEffectMessages];
+  const effectMessages = [
+    ...traitMessages,
+    ...result.killRewards.map(({ killerId, victimId, hp }) =>
+      `${getPlayerInfo(killerId).nickname} 擊殺 ${getPlayerInfo(victimId).nickname}，獲得 ${hp} 點生命值。`,
+    ),
+  ];
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -346,13 +244,13 @@ export const CombatResultModal = ({
             </div>
 
             {/* Other Effects Section */}
-            {(effectMessages.length > 0 || otherEffects.length > 0) && (
+            {effectMessages.length > 0 && (
               <>
                 <Separator />
                 <div className="space-y-2">
                   <h4 className="font-medium flex items-center gap-2 text-sm">
                     <Zap className="h-3 w-3 text-purple-500 dark:text-purple-400" />
-                    其他效果
+                    技能與擊殺效果
                   </h4>
 
                   <div className="bg-gray-50 dark:bg-gray-900/20 p-3 rounded border border-gray-200 dark:border-gray-700">
@@ -361,36 +259,6 @@ export const CombatResultModal = ({
                         <p key={index} className="text-xs leading-relaxed">
                           {message}
                         </p>
-                      ))}
-                      {otherEffects.map((effect, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between text-xs"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium">
-                              {effect.playerNumber} {effect.playerName}
-                            </span>
-                            <Badge
-                              variant="secondary"
-                              className="text-xs px-1 py-0"
-                            >
-                              {effect.trait}
-                            </Badge>
-                          </div>
-                          <span
-                            className={`font-mono font-bold ${
-                              effect.hpChange > 0
-                                ? "text-green-600 dark:text-green-400"
-                                : "text-red-600 dark:text-red-400"
-                            }`}
-                          >
-                            {effect.hpChange > 0
-                              ? `+${effect.hpChange}`
-                              : `${effect.hpChange}`}{" "}
-                            HP
-                          </span>
-                        </div>
                       ))}
                     </div>
                   </div>

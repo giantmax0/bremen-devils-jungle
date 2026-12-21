@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { PlayerCard } from "@/components/PlayerCard";
 import { PlayerTraitGuide } from "@/components/PlayerTraitGuide";
+import { PlayerTraitReminders } from "@/components/PlayerTraitReminders";
 import { useTheme } from "@/components/ThemeProvider";
 import { PlayerBattleHistory, PlayerTradeHistory } from "@/components/PlayerHistory";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -214,6 +215,7 @@ const Player = () => {
           <TabsContent value="profile" className="space-y-4">
         {/* Player Card */}
         <PlayerCard player={player} showDetailed={!isPreparationStage} />
+        {game && <PlayerTraitReminders game={game} player={player} />}
 
         {/* Trait Target Selection Section */}
         {shouldShowTraitSelection && (

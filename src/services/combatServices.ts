@@ -132,7 +132,7 @@ export async function executeSpeciesExtinction(game: IGame, casterId: string, el
   if (game.status !== GAME_STATUS.IN_PROGRESS || game.speciesExtinctionUsed ||
       GAME_STAGES[game.stageIndex]?.type !== GAME_STAGE_TYPE.DISCUSSION ||
       ![1, 2, 3, 4].includes(elementNumber)) {
-    throw new Error("目前無法使用物種滅絕。");
+    throw new Error("目前無法使用物種消亡。");
   }
   const previousPlayers = (await readCombatPlayers(game)) ?? {};
   const players = Object.fromEntries(
@@ -141,7 +141,7 @@ export async function executeSpeciesExtinction(game: IGame, casterId: string, el
   const caster = players[casterId];
   if (!caster || caster.isDead || caster.hp <= 0 ||
       !caster.evolutionCards?.includes(EVOLUTION_TRAITS.SPECIES_EXTINCTION)) {
-    throw new Error("請選擇仍存活的物種滅絕持有者。");
+    throw new Error("請選擇仍存活的物種消亡持有者。");
   }
   const result = resolveSpeciesExtinction(caster, elementNumber, players);
   const { key, updates } = makeCombatWrite(game, {

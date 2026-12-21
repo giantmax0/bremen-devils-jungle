@@ -229,8 +229,8 @@ export const AdminCombatSelector = ({
 
     const message =
       currentTailType === "main"
-        ? `${pendingCombat.target.nickname} 使用了斷尾求生`
-        : `${pendingCombat.target.nickname} 使用了斷尾求生對抗手下攻擊`;
+        ? `${pendingCombat.target.nickname} 使用了斷尾`
+        : `${pendingCombat.target.nickname} 使用了斷尾對抗手下攻擊`;
 
     toast.success(message);
     executeCombat(pendingCombat.attacker, pendingCombat.target, newDecisions);

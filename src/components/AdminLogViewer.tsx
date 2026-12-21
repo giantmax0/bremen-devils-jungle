@@ -62,6 +62,24 @@ export const AdminLogViewer = () => {
       <ScrollArea className="h-[400px] pr-2">
         <div className="space-y-3">
           {logs.map((log) => {
+            if (log.type === "kill-reward" || log.type === "species-extinction") {
+              const isKill = log.type === "kill-reward";
+              return (
+                <div key={log.id} className="rounded-lg border p-3 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="outline">{isKill ? "擊殺獎勵" : "物種滅絕"}</Badge>
+                    <span className="text-xs text-muted-foreground">
+                      {formatTimestamp(log.timestamp)}
+                    </span>
+                  </div>
+                  <p className="mt-2">
+                    {isKill
+                      ? `${getPlayerName(log.killerId)} 擊殺 ${getPlayerName(log.victimId)}，獲得 ${log.hp} 點生命值。`
+                      : `${getPlayerName(log.casterId)} 選擇元素編號 ${log.elementNumber}，${log.affectedCount} 人扣血、${log.deathCount} 人死亡。`}
+                  </p>
+                </div>
+              );
+            }
             if (log.type === "combat-reset") {
               return (
                 <div key={log.id} className="rounded-lg border p-3 text-sm">

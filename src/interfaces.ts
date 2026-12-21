@@ -22,6 +22,8 @@ export interface IPlayer {
   tradeHistory?: Record<string, IPlayerTradeReceipt>;
   protected: boolean;
   hasFought?: boolean;
+  death?: { timestamp: string; stageIndex: number; order: number };
+  passPenalties?: Record<string, IPassPenalty>;
   isResting: boolean;
   isPassed: boolean;
   isDead: boolean;
@@ -34,6 +36,12 @@ export interface IPlayer {
 }
 
 export type IPlayerSummary = Pick<IPlayer, "id" | "nickname" | "number" | "isDead">;
+
+export interface IPassPenalty {
+  timestamp: string;
+  stageIndex: number;
+  amount: number;
+}
 
 export interface IPlayerTradeReceipt {
   otherPlayerId: string;

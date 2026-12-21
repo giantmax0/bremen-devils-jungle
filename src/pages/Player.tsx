@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useParams } from "react-router";
 import { PlayerCard } from "@/components/PlayerCard";
+import { PlayerTraitGuide } from "@/components/PlayerTraitGuide";
 import { usePlayer, useGame, useRoster } from "../utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -384,6 +385,8 @@ const Player = () => {
             </CardContent>
           </Card>
         )}
+
+        {game && <PlayerTraitGuide game={game} />}
 
         {/* Game Information Section */}
         <Card className="border-0 shadow-sm">

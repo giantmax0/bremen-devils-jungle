@@ -188,13 +188,7 @@ const Admin = () => {
             {/* Sticky Tab Bar for Mobile */}
             <div className="sticky top-[89px] sm:top-[97px] z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b mb-4 -mx-4 px-4 py-2">
               <TabsList
-                className={`grid w-full h-12 sm:h-10 ${
-                  isCombatStage && isEvolutionStage
-                    ? "grid-cols-5"
-                    : isCombatStage || isEvolutionStage
-                      ? "grid-cols-4"
-                      : "grid-cols-3"
-                }`}
+                className={`grid w-full h-auto ${isCombatStage || isEvolutionStage ? "grid-cols-5" : "grid-cols-4"}`}
               >
                 <TabsTrigger
                   value="stage"
@@ -235,6 +229,9 @@ const Admin = () => {
                   <FileText className="h-4 w-4" />
                   <span>日誌</span>
                 </TabsTrigger>
+                <TabsTrigger value="transfers" className="min-h-[44px] gap-1 px-1 text-xs sm:text-sm">
+                  血量交易
+                </TabsTrigger>
               </TabsList>
             </div>
 
@@ -265,7 +262,7 @@ const Admin = () => {
                   <CardTitle className="text-lg sm:text-xl">血量控制</CardTitle>
                 </CardHeader>
                 <CardContent className="pt-0">
-                  {players && <AdminHpController players={players} />}
+                  {players && <AdminHpController players={players} stageIndex={game.stageIndex} />}
                 </CardContent>
               </Card>
             </TabsContent>
@@ -304,8 +301,21 @@ const Admin = () => {
                   <CardTitle className="text-lg sm:text-xl">遊戲日誌</CardTitle>
                 </CardHeader>
                 <CardContent className="pt-0">
-                  <AdminLogViewer />
+                  <Tabs defaultValue="combat">
+                    <TabsList className="grid w-full grid-cols-2">
+                      <TabsTrigger value="combat">戰鬥日誌</TabsTrigger>
+                      <TabsTrigger value="trading">交易日誌</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="combat"><AdminLogViewer mode="combat" /></TabsContent>
+                    <TabsContent value="trading"><AdminLogViewer mode="trading" /></TabsContent>
+                  </Tabs>
                 </CardContent>
+              </Card>
+            </TabsContent>
+            <TabsContent value="transfers" className="mt-0">
+              <Card>
+                <CardHeader className="pb-4"><CardTitle>血量交易紀錄</CardTitle></CardHeader>
+                <CardContent className="pt-0"><AdminLogViewer mode="transfers" /></CardContent>
               </Card>
             </TabsContent>
           </Tabs>

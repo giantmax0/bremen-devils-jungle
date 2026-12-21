@@ -25,6 +25,55 @@
         ".validate": "!$entryId.matches(/^combat-/) || (!data.exists() && root.child('game').exists() && newData.child('gameCreatedAt').val() === root.child('game').child('createdAt').val() && newData.child('stageIndex').val() === root.child('game').child('stageIndex').val() && newData.child('gameStatus').val() === root.child('game').child('status').val() && newData.child('revision').val() === newData.parent().parent().child('game').child('combatRevision').val() && newData.child('revision').val() === (root.child('game').child('combatRevision').exists() ? root.child('game').child('combatRevision').val() + 1 : 1) && (newData.child('type').val() === 'combat-reset' || (newData.child('type').val() === 'species-extinction' && !root.child('game/speciesExtinctionUsed').exists() && newData.parent().parent().child('game/speciesExtinctionUsed').val() === true) || (newData.child('attackerId').isString() && newData.child('targetId').isString() && newData.child('attackerId').val() !== newData.child('targetId').val() && root.child('players').child(newData.child('attackerId').val()).child('hp').val() > 0 && root.child('players').child(newData.child('attackerId').val()).child('isDead').val() !== true && root.child('players').child(newData.child('attackerId').val()).child('isResting').val() !== true && root.child('players').child(newData.child('targetId').val()).child('hp').val() > 0 && root.child('players').child(newData.child('targetId').val()).child('isDead').val() !== true && root.child('players').child(newData.child('targetId').val()).child('protected').val() !== true)))"
       }
     },
+    "public_battles": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true",
+      "$matchId": {
+        ".validate": "newData.hasChildren(['attackerId','targetId','success','timestamp','stageIndex','gameCreatedAt']) && newData.child('gameCreatedAt').val() === root.child('game/createdAt').val() && newData.child('attackerId').val() === newData.parent().parent().child('combat_logs').child($matchId).child('attackerId').val() && newData.child('targetId').val() === newData.parent().parent().child('combat_logs').child($matchId).child('targetId').val() && newData.child('success').val() === newData.parent().parent().child('combat_logs').child($matchId).child('success').val() && newData.child('timestamp').val() === newData.parent().parent().child('combat_logs').child($matchId).child('timestamp').val() && newData.child('stageIndex').val() === newData.parent().parent().child('combat_logs').child($matchId).child('stageIndex').val() && newData.child('gameCreatedAt').val() === newData.parent().parent().child('combat_logs').child($matchId).child('gameCreatedAt').val()",
+        "attackerId": {
+          ".validate": "newData.isString()"
+        },
+        "targetId": {
+          ".validate": "newData.isString()"
+        },
+        "success": {
+          ".validate": "newData.isBoolean()"
+        },
+        "timestamp": {
+          ".validate": "newData.isString()"
+        },
+        "stageIndex": {
+          ".validate": "newData.isNumber()"
+        },
+        "gameCreatedAt": {
+          ".validate": "newData.isString()"
+        },
+        "interrupted": {
+          ".validate": "newData.isBoolean()"
+        },
+        "followUp": {
+          ".validate": "newData.hasChildren(['attackerId','targetId','success'])",
+          "attackerId": {
+            ".validate": "newData.isString()"
+          },
+          "targetId": {
+            ".validate": "newData.isString()"
+          },
+          "success": {
+            ".validate": "newData.isBoolean()"
+          },
+          "interrupted": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "trading_logs": {
       ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true",
       ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true",
@@ -58,6 +107,29 @@
         "parasiticTargetId": {
           ".write": "auth != null && (root.child('roster').child($playerId).child('ownerUid').val() === auth.uid || (root.child('reconnectTokens').child($playerId).exists() && root.child('reconnectClaims').child($playerId).child(auth.uid).val() === root.child('reconnectTokens').child($playerId).val())) && data.parent().exists() && data.parent().child('isDead').val() !== true && !data.exists() && newData.isString() && newData.val() !== $playerId && root.child('players').child(newData.val()).exists() && root.child('players').child(newData.val()).child('isDead').val() !== true && root.child('game/status').val() === 'in_progress' && (root.child('game/stageIndex').val() === 1 || root.child('game/stageIndex').val() === 4 || root.child('game/stageIndex').val() === 7 || root.child('game/stageIndex').val() === 10)",
           ".validate": "newData.isString()"
+        },
+        "tradeHistory": {
+          "$tradeId": {
+            ".validate": "newData.hasChildren(['otherPlayerId','direction','amount','timestamp','gameCreatedAt']) && newData.parent().parent().parent().parent().child('trading_logs').child($tradeId).child('type').val() === 'hp-transfer' && newData.child('gameCreatedAt').val() === root.child('game/createdAt').val() && newData.child('amount').val() === newData.parent().parent().parent().parent().child('trading_logs').child($tradeId).child('amount').val() && newData.child('timestamp').val() === newData.parent().parent().parent().parent().child('trading_logs').child($tradeId).child('timestamp').val() && newData.child('gameCreatedAt').val() === newData.parent().parent().parent().parent().child('trading_logs').child($tradeId).child('gameCreatedAt').val() && ((newData.child('direction').val() === 'sent' && $playerId === newData.parent().parent().parent().parent().child('trading_logs').child($tradeId).child('giverId').val() && newData.child('otherPlayerId').val() === newData.parent().parent().parent().parent().child('trading_logs').child($tradeId).child('receiverId').val()) || (newData.child('direction').val() === 'received' && $playerId === newData.parent().parent().parent().parent().child('trading_logs').child($tradeId).child('receiverId').val() && newData.child('otherPlayerId').val() === newData.parent().parent().parent().parent().child('trading_logs').child($tradeId).child('giverId').val()))",
+            "otherPlayerId": {
+              ".validate": "newData.isString()"
+            },
+            "direction": {
+              ".validate": "newData.isString()"
+            },
+            "amount": {
+              ".validate": "newData.isNumber()"
+            },
+            "timestamp": {
+              ".validate": "newData.isString()"
+            },
+            "gameCreatedAt": {
+              ".validate": "newData.isString()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
         },
         "tradeReceivedHp": {
           ".validate": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('admins').child(auth.uid).val() === true && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 10"

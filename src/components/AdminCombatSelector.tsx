@@ -85,7 +85,7 @@ export const AdminCombatSelector = ({
   const isDisabled = (player: IPlayer) => {
     if (player.isDead) return true;
     if (!attacker) return !canBeAttacker(player);
-    if (!target && player.id !== attacker.id) return !canBeTarget(player);
+    if (player.id !== attacker.id) return !canBeTarget(player);
     return false;
   };
 
@@ -98,12 +98,7 @@ export const AdminCombatSelector = ({
 
     if (!attacker && canBeAttacker(player)) {
       setAttacker(player);
-    } else if (
-      attacker &&
-      !target &&
-      player.id !== attacker.id &&
-      canBeTarget(player)
-    ) {
+    } else if (attacker && player.id !== attacker.id && canBeTarget(player)) {
       setTarget(player);
     }
   };
@@ -112,6 +107,7 @@ export const AdminCombatSelector = ({
     setAttacker(null);
     setTarget(null);
     setPendingCombat(null);
+    setShowTailRegrowthModal(false);
     setTailRegrowthDecisions({});
     setCurrentTailType("main");
   };
@@ -236,7 +232,7 @@ export const AdminCombatSelector = ({
     executeCombat(pendingCombat.attacker, pendingCombat.target, newDecisions);
   };
 
-  const handleTailRegrowthCancel = () => {
+  const handleTailRegrowthDecline = () => {
     if (!pendingCombat) return;
 
     const newDecisions = {
@@ -536,6 +532,16 @@ export const AdminCombatSelector = ({
                     </span>
                   )}
                 </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="ml-auto shrink-0"
+                  onClick={() => setTarget(null)}
+                  disabled={isAttacking || isPassing || isResetting}
+                >
+                  改選目標
+                </Button>
               </div>
             )}
           </div>
@@ -568,16 +574,19 @@ export const AdminCombatSelector = ({
                 </div>
               )}
             </Button>
-            <Button
-              variant="outline"
-              onClick={handleReset}
-              disabled={isAttacking}
-              className="flex-1 sm:flex-none min-h-[44px] text-sm bg-transparent"
-              size="lg"
-            >
-              <RotateCcw className="h-4 w-4 mr-2" />
-              重新選擇
-            </Button>
+            {attacker && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleReset}
+                disabled={isAttacking || isPassing || isResetting}
+                className="flex-1 sm:flex-none min-h-[44px] text-sm bg-transparent"
+                size="lg"
+              >
+                <RotateCcw className="h-4 w-4 mr-2" />
+                取消重選
+              </Button>
+            )}
           </div>
 
           <Button
@@ -616,7 +625,8 @@ export const AdminCombatSelector = ({
       <TailRegrowthModal
         isOpen={showTailRegrowthModal}
         onConfirm={handleTailRegrowthConfirm}
-        onCancel={handleTailRegrowthCancel}
+        onDecline={handleTailRegrowthDecline}
+        onAbort={handleReset}
         player={pendingCombat?.target || null}
         tailType={currentTailType}
       />

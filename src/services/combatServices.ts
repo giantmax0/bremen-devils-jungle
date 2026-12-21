@@ -21,18 +21,19 @@ async function readCombatPlayers(expected: IGame) {
 function makeCombatWrite(game: IGame, log: Record<string, unknown>) {
   const key = `combat-${crypto.randomUUID()}`;
   const revision = (game.combatRevision ?? 0) + 1;
+  const timestamp = new Date().toISOString();
   const updates: Record<string, unknown> = {
     [`${DB_PATH.GAME}/combatRevision`]: revision,
     [`${DB_PATH.COMBAT_LOGS}/${key}`]: {
       ...log,
-      timestamp: new Date().toISOString(),
+      timestamp,
       revision,
       gameCreatedAt: game.createdAt,
       stageIndex: game.stageIndex,
       gameStatus: game.status,
     },
   };
-  return { key, updates };
+  return { key, timestamp, updates };
 }
 
 async function writeCombat(updates: Record<string, unknown>) {
@@ -116,12 +117,23 @@ export const handlePlayerAttack = async (
   );
   if (!result.damageDealt) throw new Error(result.reason);
 
-  const { key, updates } = makeCombatWrite(game, {
+  const { key, timestamp, updates } = makeCombatWrite(game, {
     attackerId: attacker.id,
     targetId: target.id,
     success: result.success,
     damage: result.damageDealt,
+    ...(result.interruptedBySpikes && { interrupted: true }),
   });
+  updates[`${DB_PATH.PUBLIC_BATTLES}/${key}`] = {
+    attackerId: attacker.id,
+    targetId: target.id,
+    success: result.success,
+    stageIndex: game.stageIndex,
+    gameCreatedAt: game.createdAt,
+    timestamp,
+    ...(result.interruptedBySpikes && { interrupted: true }),
+    ...(result.followUp && { followUp: result.followUp }),
+  };
   addPlayerChanges(updates, result.players, players ?? {});
   addEffectLogs(updates, key, result.traitsTriggered, result.killRewards);
   await writeCombat(updates);

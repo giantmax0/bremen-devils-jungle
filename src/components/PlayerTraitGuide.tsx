@@ -23,7 +23,7 @@ export function PlayerTraitGuide({ game }: { game: IGame }) {
                 <span>{title}</span>
                 <span className="flex items-center gap-1 text-muted-foreground">
                   <LockKeyhole className="h-4 w-4" aria-hidden="true" />
-                  拍賣開始後揭曉
+                  演化開始後揭曉
                 </span>
               </div>
             );

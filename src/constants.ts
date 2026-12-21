@@ -89,7 +89,7 @@ export const TRAIT_DESCRIPTIONS: Record<EVOLUTION_TRAITS, string> = {
   [EVOLUTION_TRAITS.SHARP_SPIKES]: "在攻擊階段，被攻擊時攻擊者先失去2血量。",
   [EVOLUTION_TRAITS.HORUS_EYE]: "每個討論階段，可以確認其他一位玩家，目前的生命值。",
   [EVOLUTION_TRAITS.AMPHIBIOUS]: "同元素交戰時，只有你擁有兩棲則你獲勝，攻守皆適用。",
-  [EVOLUTION_TRAITS.PARASITIC]: "在下個討論階段，可以決定另一位玩家為宿主。之後宿主在攻擊階段主動攻擊，成功回血時，自己也獲得相同血量。",
+  [EVOLUTION_TRAITS.PARASITIC]: "在下個討論階段之後，可以決定另一位玩家為宿主。之後宿主在攻擊階段主動攻擊，成功回血時，自己也獲得相同血量。",
   [EVOLUTION_TRAITS.FOREST_SCEPTER]: "可以決定之後每回合，第一個發起攻擊的玩家。",
   [EVOLUTION_TRAITS.TAIL_REGROWTH]: "可棄2張攻擊卡抵銷本次攻擊的全部傷害，攻擊者仍可回血。",
   [EVOLUTION_TRAITS.SPECIES_EXTINCTION]: "選擇元素編號1～4中的一個，所有該編號的火、水、木玩家失去5點生命值。電元素不受影響，每局限一次，如殺死其他玩家，可獲得擊殺獎勵。",

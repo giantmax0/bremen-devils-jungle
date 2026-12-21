@@ -20,7 +20,6 @@ import { database } from "@/firebaseConfig";
 import {
   getTraitLabel,
   getPlayerTypeLabel,
-  getTraitDescription,
   getAvailableTraits,
 } from "@/utils/labelHelper";
 import { updateData } from "@/services/firebaseHelpers";
@@ -47,6 +46,23 @@ interface AdminTraitAssignmentProps {
   players: { [key: string]: IPlayer };
   game: IGame;
 }
+
+const TRAIT_SUMMARIES: Record<EVOLUTION_TRAITS, string> = {
+  [EVOLUTION_TRAITS.GENE_MUTATION]: "得標少付 3 血",
+  [EVOLUTION_TRAITS.DEADLY_POISON]: "防守被擊殺時反殺",
+  [EVOLUTION_TRAITS.BLOODTHIRSTY]: "主動攻擊成功多吸 2 血",
+  [EVOLUTION_TRAITS.SHARP_SPIKES]: "被攻擊時先扣攻方 2 血",
+  [EVOLUTION_TRAITS.HORUS_EYE]: "每輪討論可查一人的血量",
+  [EVOLUTION_TRAITS.AMPHIBIOUS]: "同元素交戰時，僅有兩棲的一方獲勝",
+  [EVOLUTION_TRAITS.PARASITIC]: "分享宿主主動攻擊的回血",
+  [EVOLUTION_TRAITS.FOREST_SCEPTER]: "決定每回合第一位攻擊者",
+  [EVOLUTION_TRAITS.TAIL_REGROWTH]: "棄 2 張攻擊卡抵銷本次傷害",
+  [EVOLUTION_TRAITS.SPECIES_EXTINCTION]: "指定編號扣 5 血，電元素免疫",
+  [EVOLUTION_TRAITS.LION_KING]: "爪牙追擊，擊殺獎勵歸獅子王",
+  [EVOLUTION_TRAITS.FIERCE_GAZE]: "攻擊免交攻擊卡",
+  [EVOLUTION_TRAITS.HIBERNATION]: "攻擊成功後本階段受保護",
+  [EVOLUTION_TRAITS.SCAVENGER]: "每有一名玩家死亡就回 4 血",
+};
 
 const getMaxBid = (player: IPlayer) => {
   const discount = player.evolutionCards?.includes(EVOLUTION_TRAITS.GENE_MUTATION) ? 3 : 0;
@@ -297,7 +313,7 @@ export const AdminTraitAssignment = ({
               {playerList.map((player) => {
                 const isExpanded = expandedPlayer === player.id;
                 const isAssigning = assigningTraits[player.id];
-                const selectedTrait = selectedTraits[player.id];
+                const selectedTrait = selectedTraits[player.id] as EVOLUTION_TRAITS | undefined;
                 const hpDeduction = hpDeductions[player.id] || 0;
 
                 const maxBid = getMaxBid(player);
@@ -475,13 +491,15 @@ export const AdminTraitAssignment = ({
                             </div>
 
                             <Select
-                              value={selectedTraits[player.id] || ""}
+                              value={selectedTrait || ""}
                               onValueChange={(value) =>
                                 handleTraitSelect(player.id, value)
                               }
                             >
-                              <SelectTrigger className="min-h-[44px]">
-                                <SelectValue placeholder="選擇性狀..." />
+                              <SelectTrigger className="min-h-[44px] min-w-0">
+                                <SelectValue placeholder="選擇性狀...">
+                                  {selectedTrait && getTraitLabel(selectedTrait)}
+                                </SelectValue>
                               </SelectTrigger>
                               <SelectContent>
                                 {availableTraits.map((trait) => {
@@ -504,16 +522,16 @@ export const AdminTraitAssignment = ({
                                       value={trait}
                                       disabled={isDisabled}
                                     >
-                                      <div className="flex items-center justify-between w-full">
-                                        <div className="flex flex-col">
+                                      <div className="flex items-center justify-between w-full min-w-0">
+                                        <div className="flex min-w-0 flex-col">
                                           <div className="flex items-center">
                                             {getTraitIcon(trait)}
                                             <span className="font-medium">
                                               {getTraitLabel(trait)}
                                             </span>
                                           </div>
-                                          <span className="whitespace-pre-line text-xs text-muted-foreground">
-                                            {getTraitDescription(trait)}
+                                          <span className="whitespace-normal break-words text-xs text-muted-foreground">
+                                            {TRAIT_SUMMARIES[trait]}
                                           </span>
                                         </div>
 
@@ -689,16 +707,9 @@ export const AdminTraitAssignment = ({
                             </Button>
                           </div>
 
-                          {/* Trait Description */}
-                          {selectedTraits[player.id] && (
-                            <div className="whitespace-pre-line text-sm text-muted-foreground bg-muted/50 p-3 rounded border">
-                              <strong>
-                                {getTraitLabel(
-                                  selectedTraits[player.id] as EVOLUTION_TRAITS,
-                                )}
-                                ：
-                              </strong>
-                              {getTraitDescription(selectedTraits[player.id])}
+                          {selectedTrait && (
+                            <div className="text-sm text-muted-foreground bg-muted/50 p-3 rounded border">
+                              {TRAIT_SUMMARIES[selectedTrait]}
                             </div>
                           )}
                         </div>

@@ -46,22 +46,16 @@ const triggerBloodthirstyTrait = (
   traitsTriggered: ITraitEffectLog[],
   tailBlocksDamage: boolean,
 ): void => {
-  if (
-    updatedAttacker.evolutionCards?.includes(EVOLUTION_TRAITS.BLOODTHIRSTY) ||
-    updatedTarget.evolutionCards?.includes(EVOLUTION_TRAITS.BLOODTHIRSTY)
-  ) {
-    const victor = success ? updatedAttacker : updatedTarget;
-    const loser = success ? updatedTarget : updatedAttacker;
-
-    victor.hp += BLOODTHIRSTY_ADDITIONAL_AMOUNT;
+  if (success && updatedAttacker.evolutionCards?.includes(EVOLUTION_TRAITS.BLOODTHIRSTY)) {
+    updatedAttacker.hp += BLOODTHIRSTY_ADDITIONAL_AMOUNT;
     if (!tailBlocksDamage) {
-      loser.hp = Math.max(0, loser.hp - BLOODTHIRSTY_ADDITIONAL_AMOUNT);
+      updatedTarget.hp = Math.max(0, updatedTarget.hp - BLOODTHIRSTY_ADDITIONAL_AMOUNT);
     }
 
     traitsTriggered.push({
       trait: EVOLUTION_TRAITS.BLOODTHIRSTY,
-      sourceId: victor.id,
-      targetId: loser.id,
+      sourceId: updatedAttacker.id,
+      targetId: updatedTarget.id,
       damage: BLOODTHIRSTY_ADDITIONAL_AMOUNT,
     });
   }

@@ -19,6 +19,7 @@ export interface IPlayer {
   elementCount: number;
   hp: number;
   tradeReceivedHp?: number;
+  tradeHistory?: Record<string, IPlayerTradeReceipt>;
   protected: boolean;
   hasFought?: boolean;
   isResting: boolean;
@@ -33,6 +34,28 @@ export interface IPlayer {
 }
 
 export type IPlayerSummary = Pick<IPlayer, "id" | "nickname" | "number" | "isDead">;
+
+export interface IPlayerTradeReceipt {
+  otherPlayerId: string;
+  direction: "received" | "sent";
+  amount: number;
+  timestamp: string;
+  gameCreatedAt: string;
+}
+
+export interface IBattleOutcome {
+  attackerId: string;
+  targetId: string;
+  success: boolean;
+  interrupted?: boolean;
+}
+
+export interface IPublicBattle extends IBattleOutcome {
+  stageIndex: number;
+  timestamp: string;
+  gameCreatedAt: string;
+  followUp?: IBattleOutcome;
+}
 
 export interface IGame {
   createdAt: string;

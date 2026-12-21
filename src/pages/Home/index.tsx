@@ -1,15 +1,17 @@
-import { useGame } from "../../utils";
-import { GAME_STATUS } from "../../constants";
+import { DB_PATH, GAME_STATUS } from "@/constants";
+import type { IGame } from "@/interfaces";
+import { useData } from "@/services/firebaseHelpers";
+import { getJoinStatusMessage } from "../Join";
 import { Skull, Gamepad2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import Join from "./Join";
 
 const Home = () => {
-  const { data: game } = useGame();
+  const { data: game, loading, error } = useData<IGame>(DB_PATH.GAME);
 
   return (
     <>
-      {game?.status === GAME_STATUS.JOINING ? (
+      {!loading && !error && game?.status === GAME_STATUS.JOINING ? (
         <Join />
       ) : (
         <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -49,11 +51,8 @@ const Home = () => {
 
                 {/* Status Message */}
                 <div className="bg-muted/50 dark:bg-muted/30 rounded-lg p-4 border border-border/50">
-                  <p className="text-sm text-muted-foreground">
-                    遊戲正在進行中
-                  </p>
-                  <p className="text-xs text-muted-foreground/70 mt-1">
-                    請等待當前遊戲結束
+                  <p role="status" className="text-sm text-muted-foreground">
+                    {getJoinStatusMessage(game?.status, loading, error)}
                   </p>
                 </div>
               </div>

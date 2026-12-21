@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { PlayerCard } from "@/components/PlayerCard";
 import { PlayerTraitGuide } from "@/components/PlayerTraitGuide";
+import { PlayerBattleHistory, PlayerTradeHistory } from "@/components/PlayerHistory";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePlayer, useGame, useRoster } from "../utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -182,6 +184,19 @@ const Player = () => {
         {game?.status === GAME_STATUS.ENDED && (
           <p role="status" className="text-center font-semibold">本局已結束，僅供查看。</p>
         )}
+        <Tabs defaultValue="profile">
+          <TabsList className="grid h-11 w-full grid-cols-3">
+            <TabsTrigger value="profile">玩家資料</TabsTrigger>
+            <TabsTrigger value="trades">血量往來</TabsTrigger>
+            <TabsTrigger value="battles">戰鬥紀錄</TabsTrigger>
+          </TabsList>
+          <TabsContent value="trades">
+            <PlayerTradeHistory player={player} roster={allPlayers} />
+          </TabsContent>
+          <TabsContent value="battles">
+            <PlayerBattleHistory roster={allPlayers} gameCreatedAt={game?.createdAt} />
+          </TabsContent>
+          <TabsContent value="profile" className="space-y-4">
         {/* Player Card */}
         <PlayerCard player={player} showDetailed={!isPreparationStage} />
 
@@ -419,6 +434,8 @@ const Player = () => {
             )}
           </CardContent>
         </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );

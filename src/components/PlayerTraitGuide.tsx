@@ -40,7 +40,7 @@ export function PlayerTraitGuide({ game }: { game: IGame }) {
                 {getAvailableTraits(stage.round).map((trait) => (
                   <li key={trait} className="py-3">
                     <h3 className="text-sm font-semibold">{getTraitLabel(trait)}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
                       {getTraitDescription(trait)}
                     </p>
                   </li>

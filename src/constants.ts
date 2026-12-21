@@ -95,11 +95,11 @@ export const TRAIT_DESCRIPTIONS: Record<EVOLUTION_TRAITS, string> = {
   [EVOLUTION_TRAITS.SPECIES_EXTINCTION]: `選擇元素編號1～4中的一個，所有該編號的火、水、木玩家失去5點生命值。電元素不受影響，每局限一次。
 
 ※如殺死其他玩家，可獲得擊殺獎勵。`,
-  [EVOLUTION_TRAITS.LION_KING]: `選定1名爪牙，待獅子王攻擊後，爪牙也必須攻擊相同玩家，並各自判定勝負。爪牙攻擊時不須消耗攻擊卡。
-爪牙攻擊成功：將三點獲得的生命奉獻給獅子王
-爪牙攻擊失敗：自行支付生命。
-※獅子王無法攻擊爪牙，且無法更改爪牙
-※若爪牙殺死玩家，擊殺獎勵算獅子王。`,
+  [EVOLUTION_TRAITS.LION_KING]: `選定一名爪牙。獅子王攻擊後，爪牙追擊同一名玩家，兩次攻擊各自判定勝負。
+爪牙攻擊成功：將 3 點獲得的生命值，奉獻給獅子王。
+爪牙攻擊失敗：自行承受傷害。
+※ 獅子王無法攻擊自己的爪牙，選定後也無法更換。
+※ 爪牙追擊免用攻擊卡，擊殺獎勵歸獅子王。`,
   [EVOLUTION_TRAITS.FIERCE_GAZE]: "在攻擊階段，不需使用攻擊卡進行攻擊。",
   [EVOLUTION_TRAITS.HIBERNATION]: "攻擊成功後，本階段無法被攻擊，第四回合的兩次攻擊階段分開計算。",
   [EVOLUTION_TRAITS.SCAVENGER]: "任何玩家死亡時獲得4血量，包含物種滅絕。",

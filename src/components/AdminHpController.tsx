@@ -7,16 +7,34 @@ import { toast } from "sonner";
 import type { IPlayer } from "@/interfaces";
 import { updateData } from "@/services/firebaseHelpers";
 import { ArrowLeft, Check, Heart, Skull } from "lucide-react";
-import { getPlayerElementLabel } from "@/utils/labelHelper";
+import { GAME_STAGES } from "@/constants";
+import { Badge } from "@/components/ui/badge";
+import { getPlayerElementLabel, getTraitLabel } from "@/utils/labelHelper";
 
 interface AdminHpControllerProps {
   players: { [key: string]: IPlayer };
+  stageIndex: number;
 }
 
-export const AdminHpController = ({ players }: AdminHpControllerProps) => {
+export const AdminHpController = ({ players, stageIndex }: AdminHpControllerProps) => {
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
 
-  if (!selectedPlayerId) {
+  if (!selectedPlayerId || !players[selectedPlayerId]) {
+    const deceased = Object.values(players).filter((player) => player.isDead);
+    const recorded = deceased.filter((player) => player.death)
+      .sort((a, b) => a.death!.timestamp.localeCompare(b.death!.timestamp) ||
+        a.death!.order - b.death!.order || a.number - b.number);
+    const groups: IPlayer[][] = [];
+    for (const player of recorded) {
+      const last = groups.at(-1);
+      if (last?.[0].death?.timestamp === player.death?.timestamp &&
+          last?.[0].death?.order === player.death?.order) {
+        last?.push(player);
+      } else {
+        groups.push([player]);
+      }
+    }
+    const unrecorded = deceased.filter((player) => !player.death);
     return (
       <div className="space-y-6">
         <div className="text-center">
@@ -26,6 +44,29 @@ export const AdminHpController = ({ players }: AdminHpControllerProps) => {
           </p>
         </div>
 
+        <section className="rounded-lg border p-3 text-sm" aria-label="死亡順序">
+          <h3 className="font-semibold">死亡順序</h3>
+          {deceased.length === 0 && <p className="text-muted-foreground">目前無人死亡</p>}
+          <ol className="list-decimal pl-5">
+            {groups.map((group) => {
+              const death = group[0].death!;
+              const round = GAME_STAGES[death.stageIndex]?.round;
+              return (
+                <li key={group[0].id}>
+                  {group.map((player) => `${player.number} 號 ${player.nickname}`).join("、")}
+                  {group.length > 1 && "（同時死亡）"}
+                  {round ? ` · 第 ${round} 回合` : ""}
+                </li>
+              );
+            })}
+          </ol>
+          {unrecorded.length > 0 && (
+            <p className="text-muted-foreground">
+              無時間紀錄：{unrecorded.map((player) => `${player.number} 號 ${player.nickname}`).join("、")}
+            </p>
+          )}
+        </section>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {Object.values(players)
             .sort((a, b) => a.number - b.number)
@@ -34,7 +75,7 @@ export const AdminHpController = ({ players }: AdminHpControllerProps) => {
                 key={player.id}
                 onClick={() => setSelectedPlayerId(player.id)}
                 variant="outline"
-                className={`flex justify-between items-center p-6 h-auto min-h-[80px] text-left hover:bg-muted/50 dark:hover:bg-muted/50 ${
+                className={`flex justify-between items-center gap-2 whitespace-normal p-6 h-auto min-h-[80px] text-left hover:bg-muted/50 dark:hover:bg-muted/50 ${
                   player.isDead ? "opacity-60 bg-gray-100 dark:bg-gray-800" : ""
                 }`}
               >
@@ -62,6 +103,13 @@ export const AdminHpController = ({ players }: AdminHpControllerProps) => {
                     >
                       {getPlayerElementLabel(player.type, player.elementCount)}
                     </div>
+                    {Boolean(player.evolutionCards?.length) && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {player.evolutionCards.map((trait) => (
+                          <Badge key={trait} variant="secondary">{getTraitLabel(trait)}</Badge>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="text-right">
@@ -91,15 +139,17 @@ export const AdminHpController = ({ players }: AdminHpControllerProps) => {
   const player = players[selectedPlayerId];
 
   return (
-    <PlayerHpEditor player={player} onBack={() => setSelectedPlayerId(null)} />
+    <PlayerHpEditor player={player} stageIndex={stageIndex} onBack={() => setSelectedPlayerId(null)} />
   );
 };
 
 const PlayerHpEditor = ({
   player,
+  stageIndex,
   onBack,
 }: {
   player: IPlayer;
+  stageIndex: number;
   onBack: () => void;
 }) => {
   const [hp, setHp] = useState(player.hp);
@@ -116,7 +166,20 @@ const PlayerHpEditor = ({
           player.hp <= 0 && hp > 0 ? [] : (player.evolutionCards ?? []),
       };
 
-      await updateData(`players/${player.id}`, updatePayload);
+      const updates: Record<string, unknown> = {
+        [`roster/${player.id}/isDead`]: hp <= 0,
+      };
+      for (const [field, value] of Object.entries(updatePayload)) {
+        updates[`players/${player.id}/${field}`] = value;
+      }
+      if (hp <= 0 && !player.isDead) {
+        updates[`players/${player.id}/death`] = {
+          timestamp: new Date().toISOString(), stageIndex, order: 0,
+        };
+      } else if (hp > 0 && player.isDead) {
+        updates[`players/${player.id}/death`] = null;
+      }
+      await updateData("/", updates);
       toast.success(
         `${player.nickname} 的血量已更新為 ${hp}${hp <= 0 ? "（已死亡）" : ""}`,
       );

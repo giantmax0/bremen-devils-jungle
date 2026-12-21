@@ -70,6 +70,7 @@ function addEffectLogs(
   combatLogRef: string,
   traits: ITraitEffectLog[],
   killRewards: KillReward[],
+  stageIndex: number,
 ) {
   const timestamp = new Date().toISOString();
   for (const effect of traits) {
@@ -77,6 +78,7 @@ function addEffectLogs(
       timestamp,
       type: "trait-effect",
       combatLogRef,
+      stageIndex,
       ...effect,
     };
   }
@@ -85,6 +87,7 @@ function addEffectLogs(
       timestamp,
       type: "kill-reward",
       combatLogRef,
+      stageIndex,
       ...reward,
     };
   }
@@ -122,6 +125,7 @@ export const handlePlayerAttack = async (
     targetId: target.id,
     success: result.success,
     damage: result.damageDealt,
+    ...(result.followUp && { followUp: result.followUp }),
     ...(result.interruptedBySpikes && { interrupted: true }),
   });
   updates[`${DB_PATH.PUBLIC_BATTLES}/${key}`] = {
@@ -135,7 +139,13 @@ export const handlePlayerAttack = async (
     ...(result.followUp && { followUp: result.followUp }),
   };
   addPlayerChanges(updates, result.players, players ?? {});
-  addEffectLogs(updates, key, result.traitsTriggered, result.killRewards);
+  const deathIds = [target.id, attacker.id, result.followUp?.attackerId].filter(
+    (id): id is string => !!id && result.players[id]?.isDead && !players?.[id]?.isDead,
+  );
+  deathIds.forEach((id, order) => {
+    updates[`players/${id}/death`] = { timestamp, stageIndex: game.stageIndex, order };
+  });
+  addEffectLogs(updates, key, result.traitsTriggered, result.killRewards, game.stageIndex);
   await writeCombat(updates);
   return result;
 };
@@ -156,7 +166,7 @@ export async function executeSpeciesExtinction(game: IGame, casterId: string, el
     throw new Error("請選擇仍存活的物種消亡持有者。");
   }
   const result = resolveSpeciesExtinction(caster, elementNumber, players);
-  const { key, updates } = makeCombatWrite(game, {
+  const { key, timestamp, updates } = makeCombatWrite(game, {
     type: "species-extinction",
     casterId,
     elementNumber,
@@ -165,7 +175,10 @@ export async function executeSpeciesExtinction(game: IGame, casterId: string, el
   });
   updates[`${DB_PATH.GAME}/speciesExtinctionUsed`] = true;
   addPlayerChanges(updates, players, previousPlayers);
-  addEffectLogs(updates, key, result.traitsTriggered, result.killRewards);
+  for (const id of result.deaths) {
+    updates[`players/${id}/death`] = { timestamp, stageIndex: game.stageIndex, order: 0 };
+  }
+  addEffectLogs(updates, key, result.traitsTriggered, result.killRewards, game.stageIndex);
   await writeCombat(updates);
   return result;
 }
@@ -188,6 +201,7 @@ export async function resetCombatState(game: IGame, expectedPlayerCount: number)
     updates[`${path}/protected`] = false;
     updates[`${path}/isPassed`] = false;
     updates[`${path}/isDead`] = false;
+    updates[`${path}/death`] = null;
     updates[`roster/${id}/isDead`] = false;
     updates[`${path}/hasFought`] = false;
   }

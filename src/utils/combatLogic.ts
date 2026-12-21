@@ -1,4 +1,4 @@
-import type { IPlayer, IGame, ITraitEffectLog } from "@/interfaces";
+import type { IBattleOutcome, IPlayer, IGame, ITraitEffectLog } from "@/interfaces";
 import { EVOLUTION_TRAITS, PLAYER_TYPE, SCAVENGER_HP_PER_DEATH } from "@/constants";
 
 const BLOODTHIRSTY_ADDITIONAL_AMOUNT = 2;
@@ -206,6 +206,7 @@ export const processCombatPhase = (
   players: { [key: string]: IPlayer };
   traitsTriggered: ITraitEffectLog[];
   killRewards: KillReward[];
+  followUp?: IBattleOutcome;
 } => {
   const killRewards: KillReward[] = [];
   const previouslyAlive = new Set(
@@ -270,6 +271,7 @@ export const processCombatPhase = (
   const minion = result.attacker.evolutionCards?.includes(EVOLUTION_TRAITS.LION_KING)
     ? allPlayers[result.attacker.minionId ?? ""]
     : undefined;
+  let followUpOutcome: IBattleOutcome | undefined;
   if (minion && !minion.isDead && minion.hp > 0 &&
       minion.id !== attacker.id && minion.id !== target.id &&
       !result.attacker.isDead && !result.target.isDead && !result.target.protected) {
@@ -277,6 +279,12 @@ export const processCombatPhase = (
       minion, result.target, game.maxElementCount, game.damage,
       allPlayers, game, killRewards, result.attacker,
     );
+    followUpOutcome = {
+      attackerId: minion.id,
+      targetId: target.id,
+      success: followUp.success,
+      ...(followUp.interruptedBySpikes && { interrupted: true }),
+    };
 
     if (followUp.success && !followUp.attacker.isDead) {
       const transferredHp = Math.min(LION_KING_HEAL_AMOUNT, followUp.attacker.hp);
@@ -313,6 +321,7 @@ export const processCombatPhase = (
     ...result,
     players: allPlayers,
     killRewards,
+    followUp: followUpOutcome,
   };
 };
 

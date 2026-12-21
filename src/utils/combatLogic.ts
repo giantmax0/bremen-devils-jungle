@@ -70,6 +70,7 @@ const triggerBloodthirstyTrait = (
       sourceId: updatedAttacker.id,
       targetId: updatedTarget.id,
       damage: BLOODTHIRSTY_ADDITIONAL_AMOUNT,
+      ...(tailBlocksDamage && { note: "blocked-by-tail" }),
     });
   }
 };
@@ -96,9 +97,11 @@ const triggerDeadlyPoisonTrait = (
   }
 };
 
-const triggerHibernationTrait = (updatedAttacker: IPlayer): void => {
+const triggerHibernationTrait = (updatedAttacker: IPlayer, effects: ITraitEffectLog[]): void => {
   if (updatedAttacker.evolutionCards?.includes(EVOLUTION_TRAITS.HIBERNATION)) {
     updatedAttacker.protected = true;
+    effects.push({ trait: EVOLUTION_TRAITS.HIBERNATION, sourceId: updatedAttacker.id,
+      targetId: updatedAttacker.id, damage: 0 });
   }
 };
 
@@ -188,7 +191,7 @@ const applyAfterCombatEffects = (
   updateDeathStatus(updatedTarget);
   onAttackHealing?.();
   triggerDeadlyPoisonTrait(updatedAttacker, updatedTarget, traitsTriggered);
-  if (success && !updatedAttacker.isDead) triggerHibernationTrait(updatedAttacker);
+  if (success && !updatedAttacker.isDead) triggerHibernationTrait(updatedAttacker, traitsTriggered);
 };
 
 export const processCombatPhase = (
@@ -286,6 +289,14 @@ export const processCombatPhase = (
       ...(followUp.interruptedBySpikes && { interrupted: true }),
     };
 
+    result.traitsTriggered.push({
+      trait: EVOLUTION_TRAITS.LION_KING,
+      sourceId: minion.id,
+      targetId: target.id,
+      damage: followUp.success ? -followUp.damageDealt : followUp.damageDealt,
+      note: followUp.interruptedBySpikes ? "interrupted" : followUp.success ? "win" : "loss",
+    });
+    result.traitsTriggered.push(...followUp.traitsTriggered);
     if (followUp.success && !followUp.attacker.isDead) {
       const transferredHp = Math.min(LION_KING_HEAL_AMOUNT, followUp.attacker.hp);
       result.attacker.hp += transferredHp;
@@ -294,20 +305,12 @@ export const processCombatPhase = (
       result.traitsTriggered.push({
         trait: EVOLUTION_TRAITS.LION_KING,
         sourceId: attacker.id,
-        targetId: target.id,
+        targetId: minion.id,
         damage: -transferredHp,
+        note: "tribute",
       });
     }
 
-    if (!followUp.interruptedBySpikes) {
-      result.traitsTriggered.push({
-        trait: EVOLUTION_TRAITS.LION_KING,
-        sourceId: minion.id,
-        targetId: target.id,
-        damage: followUp.success ? -followUp.damageDealt : followUp.damageDealt,
-      });
-    }
-    result.traitsTriggered.push(...followUp.traitsTriggered);
     allPlayers[minion.id] = { ...followUp.attacker, isResting: minion.isResting ?? false };
     result.target = followUp.target;
   }
@@ -346,16 +349,19 @@ const resolveDirectCombat = (
   const traitsTriggered: ITraitEffectLog[] = [];
 
   triggerSharpSpikesTrait(updatedAttacker, updatedTarget);
+  const spikesDamage = attacker.hp - updatedAttacker.hp;
+  if (spikesDamage > 0) {
+    traitsTriggered.push({
+      trait: EVOLUTION_TRAITS.SHARP_SPIKES,
+      sourceId: target.id,
+      targetId: attacker.id,
+      damage: spikesDamage,
+    });
+  }
   if (updatedAttacker.hp === 0) {
     updateDeathStatus(updatedAttacker);
     updatedAttacker.isResting = true;
-    const damageDealt = attacker.hp;
-    traitsTriggered.push({
-      trait: EVOLUTION_TRAITS.SHARP_SPIKES,
-      sourceId: attacker.id,
-      targetId: target.id,
-      damage: damageDealt,
-    });
+    const damageDealt = spikesDamage;
     return {
       success: false,
       attacker: updatedAttacker,
@@ -379,6 +385,13 @@ const resolveDirectCombat = (
     attackerHasAdvantage === targetHasAdvantage
       ? elementValid
       : attackerHasAdvantage;
+
+  if (attackerHasAdvantage !== targetHasAdvantage) {
+    const winner = attackerHasAdvantage ? attacker : target;
+    const opponent = attackerHasAdvantage ? target : attacker;
+    traitsTriggered.push({ trait: EVOLUTION_TRAITS.AMPHIBIOUS,
+      sourceId: winner.id, targetId: opponent.id, damage: 0 });
+  }
 
   updatedAttacker.hasFought = true;
   updatedTarget.hasFought = true;

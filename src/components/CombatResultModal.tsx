@@ -23,6 +23,7 @@ import {
 import type { IPlayer, ITraitEffectLog } from "@/interfaces";
 import { getTraitLabel } from "@/utils/labelHelper";
 import { EVOLUTION_TRAITS } from "@/constants";
+import type { KillReward } from "@/utils/combatLogic";
 
 interface CombatResult {
   success: boolean;
@@ -31,6 +32,7 @@ interface CombatResult {
   target: IPlayer;
   damageDealt: number;
   interruptedBySpikes?: boolean;
+  killRewards: KillReward[];
   traitsTriggered: ITraitEffectLog[];
   players?: { [key: string]: IPlayer };
 }
@@ -208,6 +210,10 @@ export const CombatResultModal = ({
   };
 
   const otherEffects = processTraitEffects();
+  const killRewardMessages = result.killRewards.map(({ killerId, victimId, hp }) =>
+    `${getPlayerInfo(killerId).nickname} 擊殺 ${getPlayerInfo(victimId).nickname}，獲得 ${hp} 點生命值。`,
+  );
+  const effectMessages = [...killRewardMessages, ...deathEffectMessages];
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -340,7 +346,7 @@ export const CombatResultModal = ({
             </div>
 
             {/* Other Effects Section */}
-            {(deathEffectMessages.length > 0 || otherEffects.length > 0) && (
+            {(effectMessages.length > 0 || otherEffects.length > 0) && (
               <>
                 <Separator />
                 <div className="space-y-2">
@@ -351,7 +357,7 @@ export const CombatResultModal = ({
 
                   <div className="bg-gray-50 dark:bg-gray-900/20 p-3 rounded border border-gray-200 dark:border-gray-700">
                     <div className="space-y-1">
-                      {deathEffectMessages.map((message, index) => (
+                      {effectMessages.map((message, index) => (
                         <p key={index} className="text-xs leading-relaxed">
                           {message}
                         </p>

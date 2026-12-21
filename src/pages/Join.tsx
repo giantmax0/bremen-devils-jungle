@@ -9,7 +9,7 @@ import type { IGame } from "@/interfaces";
 import { useData } from "@/services/firebaseHelpers";
 import { toast } from "sonner";
 
-const getJoinStatusMessage = (
+export const getJoinStatusMessage = (
   status: IGame["status"] | undefined,
   loading: boolean,
   error: Error | null,

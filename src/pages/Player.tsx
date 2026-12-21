@@ -184,7 +184,9 @@ const Player = () => {
                 玩家資料
               </h1>
               <p className="text-sm text-muted-foreground">
-                {player.nickname} 的遊戲狀態
+                {currentStage && !isPreparationStage
+                  ? `第 ${currentStage.round} 回合`
+                  : "準備階段"}
               </p>
             </div>
             <Button type="button" variant="outline" size="sm" className="shrink-0"
@@ -210,7 +212,7 @@ const Player = () => {
             <PlayerTradeHistory player={player} roster={allPlayers} />
           </TabsContent>
           <TabsContent value="battles">
-            <PlayerBattleHistory roster={allPlayers} gameCreatedAt={game?.createdAt} />
+            <PlayerBattleHistory roster={allPlayers} gameCreatedAt={game?.createdAt} penalties={player.passPenalties} />
           </TabsContent>
           <TabsContent value="profile" className="space-y-4">
         {/* Player Card */}
@@ -329,7 +331,9 @@ const Player = () => {
                         <Crown className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
                       )}
                       <span className="font-medium text-sm">
-                        選擇 {getTraitLabel(activeTraitSelection)} 的目標
+                        {activeTraitSelection === EVOLUTION_TRAITS.LION_KING
+                          ? "請選擇你的爪牙"
+                          : "請選擇你的宿主"}
                       </span>
                     </div>
                     <Button

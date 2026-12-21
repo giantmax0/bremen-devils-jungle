@@ -73,8 +73,8 @@ export const TRAIT_LABELS: Record<EVOLUTION_TRAITS, string> = {
   [EVOLUTION_TRAITS.AMPHIBIOUS]: "兩棲",
   [EVOLUTION_TRAITS.PARASITIC]: "寄生",
   [EVOLUTION_TRAITS.FOREST_SCEPTER]: "森林權杖",
-  [EVOLUTION_TRAITS.TAIL_REGROWTH]: "斷尾求生",
-  [EVOLUTION_TRAITS.SPECIES_EXTINCTION]: "物種滅絕",
+  [EVOLUTION_TRAITS.TAIL_REGROWTH]: "斷尾",
+  [EVOLUTION_TRAITS.SPECIES_EXTINCTION]: "物種消亡",
   [EVOLUTION_TRAITS.LION_KING]: "獅子王",
   [EVOLUTION_TRAITS.FIERCE_GAZE]: "兇狠目光",
   [EVOLUTION_TRAITS.HIBERNATION]: "冬眠",
@@ -82,21 +82,24 @@ export const TRAIT_LABELS: Record<EVOLUTION_TRAITS, string> = {
 };
 
 export const TRAIT_DESCRIPTIONS: Record<EVOLUTION_TRAITS, string> = {
-  [EVOLUTION_TRAITS.GENE_MUTATION]: "拍賣得標後少支付3點生命值，實付最低為0，結算後須至少剩1點生命值",
-  [EVOLUTION_TRAITS.DEADLY_POISON]: "死亡時攻擊者也會死亡",
-  [EVOLUTION_TRAITS.BLOODTHIRSTY]: "主動攻擊成功時，自己額外回復2點生命值，目標額外失去2點生命值",
-  [EVOLUTION_TRAITS.SHARP_SPIKES]: "被攻擊時攻擊者先失去2血量",
-  [EVOLUTION_TRAITS.HORUS_EYE]: "討論階段可查看其他玩家血量",
-  [EVOLUTION_TRAITS.AMPHIBIOUS]: "同元素交戰時，只有你擁有兩棲則你獲勝，攻守皆適用",
-  [EVOLUTION_TRAITS.PARASITIC]: "宿主主動攻擊成功回血時，自己也獲得相同血量",
-  [EVOLUTION_TRAITS.FOREST_SCEPTER]: "可決定攻擊順序",
-  [EVOLUTION_TRAITS.TAIL_REGROWTH]: "可棄2張攻擊卡抵銷本次攻擊的全部傷害，攻擊者仍可回血",
-  [EVOLUTION_TRAITS.SPECIES_EXTINCTION]:
-    "選擇元素編號1～4中的一個，所有該編號的火、水、木玩家失去5點生命值。電元素不受影響，每局限一次",
-  [EVOLUTION_TRAITS.LION_KING]: "可指定一名手下，攻擊時手下也會攻擊",
-  [EVOLUTION_TRAITS.FIERCE_GAZE]: "可不使用攻擊卡進行攻擊",
-  [EVOLUTION_TRAITS.HIBERNATION]: "攻擊成功後本階段無法被攻擊",
-  [EVOLUTION_TRAITS.SCAVENGER]: "任何玩家死亡時獲得4血量",
+  [EVOLUTION_TRAITS.GENE_MUTATION]: "拍賣得標後少支付3點生命值，實付可為0，結算後須至少剩1點生命值。",
+  [EVOLUTION_TRAITS.DEADLY_POISON]: "在攻擊階段，死亡時攻擊者也會死亡。",
+  [EVOLUTION_TRAITS.BLOODTHIRSTY]: "主動攻擊成功時，自己額外回復2點生命值，目標額外失去2點生命值。被攻擊時，此技能不觸發。",
+  [EVOLUTION_TRAITS.SHARP_SPIKES]: "在攻擊階段，被攻擊時攻擊者先失去2血量。",
+  [EVOLUTION_TRAITS.HORUS_EYE]: "每個討論階段，可以確認其他一位玩家，目前的生命值。",
+  [EVOLUTION_TRAITS.AMPHIBIOUS]: "同元素交戰時，只有你擁有兩棲則你獲勝，攻守皆適用。",
+  [EVOLUTION_TRAITS.PARASITIC]: "在下個討論階段，可以決定另一位玩家為宿主。之後宿主在攻擊階段主動攻擊，成功回血時，自己也獲得相同血量。",
+  [EVOLUTION_TRAITS.FOREST_SCEPTER]: "可以決定之後每回合，第一個發起攻擊的玩家。",
+  [EVOLUTION_TRAITS.TAIL_REGROWTH]: "可棄2張攻擊卡抵銷本次攻擊的全部傷害，攻擊者仍可回血。",
+  [EVOLUTION_TRAITS.SPECIES_EXTINCTION]: "選擇元素編號1～4中的一個，所有該編號的火、水、木玩家失去5點生命值。電元素不受影響，每局限一次，如殺死其他玩家，可獲得擊殺獎勵。",
+  [EVOLUTION_TRAITS.LION_KING]: `選定1名爪牙，待獅子王攻擊後，爪牙也必須攻擊相同玩家，並各自判定勝負。爪牙攻擊時不須消耗攻擊卡。
+爪牙攻擊成功：將三點獲得的生命奉獻給獅子王
+爪牙攻擊失敗：自行支付生命。
+※獅子王無法攻擊爪牙，且無法更改爪牙
+※若爪牙殺死玩家，擊殺獎勵算獅子王。`,
+  [EVOLUTION_TRAITS.FIERCE_GAZE]: "在攻擊階段，不需使用攻擊卡進行攻擊。",
+  [EVOLUTION_TRAITS.HIBERNATION]: "攻擊成功後本階段無法被攻擊，第四回合，兩次攻擊階段分開計算。",
+  [EVOLUTION_TRAITS.SCAVENGER]: "任何玩家死亡時獲得4血量，包含物種滅絕。",
 };
 
 export const ROUND_TRAIT_MAP: Record<number, EVOLUTION_TRAITS[]> = {

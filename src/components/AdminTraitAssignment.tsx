@@ -227,15 +227,22 @@ export const AdminTraitAssignment = ({
       const description = `第 ${currentRound} 回合，${player.nickname} 以 ${hpDeduction} 血得標「${label}」，實付 ${paidHp} 血${discount > 0 ? `（基因突變減免 ${discount} 血）` : ""}，剩餘 ${remainingHp} 血。`;
       const path = `${DB_PATH.PLAYERS}/${player.id}`;
 
+      const awardId = `auction-${crypto.randomUUID()}`;
+      const award = {
+        timestamp: new Date().toISOString(),
+        playerId: player.id,
+        trait: selectedTrait,
+        gameCreatedAt: currentGame.createdAt,
+      };
+
       await updateData("/", {
+        [`${DB_PATH.PUBLIC_AUCTION_AWARDS}/${awardId}`]: award,
         [`${path}/evolutionCards`]: [...(player.evolutionCards ?? []), selectedTrait],
         [`${path}/hp`]: remainingHp,
-        [`${DB_PATH.TRADING_LOGS}/auction-${crypto.randomUUID()}`]: {
-          timestamp: new Date().toISOString(),
+        [`${DB_PATH.TRADING_LOGS}/${awardId}`]: {
+          ...award,
           type: "auction-award",
           round: currentRound,
-          playerId: player.id,
-          trait: selectedTrait,
           bidHp: hpDeduction,
           paidHp,
           discountHp: discount,

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   createDummyPlayer,
@@ -18,6 +18,7 @@ import { AdminCombatSelector } from "@/components/AdminCombatSelector";
 import { AdminStageController } from "@/components/AdminStageController";
 import { AdminSpeciesExtinction } from "@/components/AdminSpeciesExtinction";
 import { AdminHpTransfer } from "@/components/AdminHpTransfer";
+import { syncPlayerHistory } from "@/services/playerHistory";
 import { AdminHpController } from "@/components/AdminHpController";
 import { AdminTraitAssignment } from "@/components/AdminTraitAssignment";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -44,6 +45,10 @@ const Admin = () => {
   const [isStarting, setIsStarting] = useState(false);
   const { data: game, loading: gameLoading } = useGame();
   const { data: players, loading: playersLoading } = usePlayers();
+  const gameCreatedAt = game?.createdAt;
+  useEffect(() => {
+    if (gameCreatedAt) void syncPlayerHistory(gameCreatedAt).catch(console.error);
+  }, [gameCreatedAt]);
   const startGame = useStartGame();
 
   const playerCount = Object.values(players || {}).length;

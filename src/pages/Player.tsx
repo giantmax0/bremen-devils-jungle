@@ -430,7 +430,7 @@ const Player = () => {
           </Card>
         )}
 
-        {game && <PlayerTraitGuide game={game} />}
+        {game && <PlayerTraitGuide game={game} roster={allPlayers} />}
 
         {/* Game Information Section */}
         <Card className="border-0 shadow-sm">

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { PlayerCard } from "@/components/PlayerCard";
 import { PlayerTraitGuide } from "@/components/PlayerTraitGuide";
+import { useTheme } from "@/components/ThemeProvider";
 import { PlayerBattleHistory, PlayerTradeHistory } from "@/components/PlayerHistory";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePlayer, useGame, useRoster } from "../utils";
@@ -22,6 +23,7 @@ import {
   Check,
   Users,
   X,
+  SunMoon,
 } from "lucide-react";
 import { getPlayerTypeLabel, getTraitLabel } from "@/utils/labelHelper";
 import { EVOLUTION_TRAITS, GAME_STAGE_TYPE, GAME_STAGES, GAME_STATUS, PLAYER_TYPE } from "@/constants";
@@ -32,6 +34,12 @@ const Player = () => {
   const { data: player, loading } = usePlayer(params.playerId);
   const { data: game } = useGame();
   const { data: allPlayers } = useRoster();
+  const { setTheme } = useTheme();
+
+  const toggleTheme = () => {
+    const isDark = document.documentElement.classList.contains("dark");
+    setTheme(isDark ? "light" : "dark");
+  };
 
   const [activeTraitSelection, setActiveTraitSelection] =
     useState<EVOLUTION_TRAITS | null>(null);
@@ -167,7 +175,7 @@ const Player = () => {
       {/* Header */}
       <div className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b">
         <div className="w-full max-w-screen-sm mx-auto px-4 py-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center justify-between gap-3">
             <div>
               <h1 className="text-lg font-semibold text-foreground">
                 玩家資料
@@ -176,6 +184,11 @@ const Player = () => {
                 {player.nickname} 的遊戲狀態
               </p>
             </div>
+            <Button type="button" variant="outline" size="sm" className="shrink-0"
+              onClick={toggleTheme}>
+              <SunMoon className="h-4 w-4" aria-hidden="true" />
+              切換底色
+            </Button>
           </div>
         </div>
       </div>

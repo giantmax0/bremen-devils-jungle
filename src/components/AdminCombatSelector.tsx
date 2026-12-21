@@ -276,6 +276,7 @@ export const AdminCombatSelector = ({
         isPassed: true,
       };
 
+      const updates: Record<string, unknown> = {};
       let toastMessage = `${attacker.nickname} 已跳過此回合`;
 
       // If player has already passed, apply damage penalty first
@@ -290,12 +291,29 @@ export const AdminCombatSelector = ({
           updatePayload.isDead = true;
         }
 
-        toastMessage = `${attacker.nickname} 再次跳過並受到 ${damage} 點傷害懲罰`;
+        const id = `pass-${crypto.randomUUID()}`;
+        const penalty = {
+          timestamp: new Date().toISOString(),
+          stageIndex: game.stageIndex,
+          amount: attacker.hp - newHp,
+        };
+        updates[`players/${attacker.id}/passPenalties/${id}`] = penalty;
+        updates[`combat_logs/${id}`] = { ...penalty, type: "pass-penalty", playerId: attacker.id };
+        if (newHp === 0) {
+          updates[`players/${attacker.id}/death`] = {
+            timestamp: penalty.timestamp, stageIndex: game.stageIndex, order: 0,
+          };
+          updates[`roster/${attacker.id}/isDead`] = true;
+        }
+        toastMessage = `${attacker.nickname} 再次跳過並失去 ${penalty.amount} 點生命值`;
       } else if (hasAlreadyPassed && attacker.hasFought) {
         updatePayload.isResting = true;
       }
 
-      await updateData(`players/${attacker.id}`, updatePayload);
+      for (const [field, value] of Object.entries(updatePayload)) {
+        updates[`players/${attacker.id}/${field}`] = value;
+      }
+      await updateData("/", updates);
       toast.success(toastMessage);
       handleReset();
     } catch (error) {

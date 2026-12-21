@@ -77,7 +77,7 @@ export const TailRegrowthModal = ({
 
           {/* Confirmation Question */}
           <div className="text-center py-4">
-            <p className="font-medium text-base mb-2">使用斷尾求生？</p>
+            <p className="font-medium text-base mb-2">使用斷尾？</p>
             <p className="text-sm text-muted-foreground">
               {isMinion
                 ? "棄置 2 張攻擊卡來避免手下的攻擊傷害"
@@ -93,7 +93,7 @@ export const TailRegrowthModal = ({
                 <span className="font-medium text-xs">獅子王手下攻擊</span>
               </div>
               <div className="text-xs text-purple-600 dark:text-purple-400">
-                這是獅子王性狀觸發的手下攻擊，你可以選擇是否使用斷尾求生來避免傷害
+                這是獅子王性狀觸發的手下攻擊，你可以選擇是否使用斷尾來避免傷害
               </div>
             </div>
           )}
@@ -115,7 +115,7 @@ export const TailRegrowthModal = ({
               ) : (
                 <Zap className="h-4 w-4" />
               )}
-              <span>是，使用斷尾求生</span>
+              <span>是，使用斷尾</span>
             </div>
           </Button>
 

@@ -1,18 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import type { IPlayer } from "@/interfaces";
+import type { IPlayer, ITraitEffectLog } from "@/interfaces";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import clsx from "clsx";
 import { toast } from "sonner";
-import { processCombatPhase, type KillReward } from "@/utils/combatLogic";
+import { applyScavengerDeaths, processCombatPhase, type KillReward } from "@/utils/combatLogic";
 import { getStartingHp } from "@/utils/game";
 import { COMBAT_CHANGED, handlePlayerAttack, resetCombatState } from "@/services/combatServices";
 import type { IGame } from "@/interfaces";
-import { GAME_STAGE_TYPE, GAME_STAGES } from "@/constants";
+import { DB_PATH, GAME_STAGE_TYPE, GAME_STAGES } from "@/constants";
 import { getTraitLabel, getPlayerElementLabel } from "@/utils/labelHelper";
 import { updateData } from "@/services/firebaseHelpers";
+import { increment } from "firebase/database";
 import {
   Swords,
   RotateCcw,
@@ -298,12 +299,29 @@ export const AdminCombatSelector = ({
           amount: attacker.hp - newHp,
         };
         updates[`players/${attacker.id}/passPenalties/${id}`] = penalty;
-        updates[`combat_logs/${id}`] = { ...penalty, type: "pass-penalty", playerId: attacker.id };
+        updates[`${DB_PATH.COMBAT_LOGS}/${id}`] = { ...penalty, type: "pass-penalty", playerId: attacker.id };
         if (newHp === 0) {
           updates[`players/${attacker.id}/death`] = {
             timestamp: penalty.timestamp, stageIndex: game.stageIndex, order: 0,
           };
           updates[`roster/${attacker.id}/isDead`] = true;
+
+          const playersAfterPenalty = Object.fromEntries(
+            Object.entries(allPlayers).map(([playerId, player]) => [playerId, { ...player }]),
+          );
+          playersAfterPenalty[attacker.id] = { ...attacker, hp: 0, isDead: true };
+          const effects: ITraitEffectLog[] = [];
+          applyScavengerDeaths(playersAfterPenalty, [attacker.id], effects);
+          for (const effect of effects) {
+            updates[`${DB_PATH.PLAYERS}/${effect.sourceId}/hp`] = increment(-effect.damage);
+            updates[`${DB_PATH.COMBAT_LOGS}/trait-${id}-${effect.sourceId}`] = {
+              ...effect,
+              type: "trait-effect",
+              combatLogRef: id,
+              timestamp: penalty.timestamp,
+              stageIndex: penalty.stageIndex,
+            };
+          }
         }
         toastMessage = `${attacker.nickname} 再次跳過並失去 ${penalty.amount} 點生命值`;
       } else if (hasAlreadyPassed && attacker.hasFought) {

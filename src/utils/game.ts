@@ -18,6 +18,7 @@ import { usePlayers } from "./player";
 const clearedGameData = {
   [DB_PATH.COMBAT_LOGS]: null,
   [DB_PATH.PUBLIC_BATTLES]: null,
+  [DB_PATH.PUBLIC_AUCTION_AWARDS]: null,
   [DB_PATH.TRADING_LOGS]: null,
   [DB_PATH.PLAYERS]: null,
   roster: null,

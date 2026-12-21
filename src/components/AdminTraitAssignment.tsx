@@ -512,7 +512,7 @@ export const AdminTraitAssignment = ({
                                               {getTraitLabel(trait)}
                                             </span>
                                           </div>
-                                          <span className="text-xs text-muted-foreground">
+                                          <span className="whitespace-pre-line text-xs text-muted-foreground">
                                             {getTraitDescription(trait)}
                                           </span>
                                         </div>
@@ -691,7 +691,7 @@ export const AdminTraitAssignment = ({
 
                           {/* Trait Description */}
                           {selectedTraits[player.id] && (
-                            <div className="text-sm text-muted-foreground bg-muted/50 p-3 rounded border">
+                            <div className="whitespace-pre-line text-sm text-muted-foreground bg-muted/50 p-3 rounded border">
                               <strong>
                                 {getTraitLabel(
                                   selectedTraits[player.id] as EVOLUTION_TRAITS,

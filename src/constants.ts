@@ -5,6 +5,7 @@ export enum DB_PATH {
   PLAYERS = "players",
   COMBAT_LOGS = "combat_logs",
   PUBLIC_BATTLES = "public_battles",
+  PUBLIC_AUCTION_AWARDS = "public_auction_awards",
   TRADING_LOGS = "trading_logs",
 }
 

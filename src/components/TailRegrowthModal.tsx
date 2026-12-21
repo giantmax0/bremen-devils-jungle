@@ -17,7 +17,8 @@ import { EVOLUTION_TRAITS } from "@/constants";
 interface TailRegrowthModalProps {
   isOpen: boolean;
   onConfirm: () => void;
-  onCancel: () => void;
+  onDecline: () => void;
+  onAbort: () => void;
   player: IPlayer | null;
   tailType?: "main" | "minion";
 }
@@ -25,7 +26,8 @@ interface TailRegrowthModalProps {
 export const TailRegrowthModal = ({
   isOpen,
   onConfirm,
-  onCancel,
+  onDecline,
+  onAbort,
   player,
   tailType = "main",
 }: TailRegrowthModalProps) => {
@@ -34,7 +36,12 @@ export const TailRegrowthModal = ({
   const isMinion = tailType === "minion";
 
   return (
-    <Dialog open={isOpen} onOpenChange={onCancel}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onAbort();
+      }}
+    >
       <DialogContent className="max-w-[375px] mx-0 max-h-[80vh] flex flex-col p-0">
         <DialogHeader className="px-6 pt-6 pb-3 flex-shrink-0">
           <DialogTitle className="flex items-center gap-2 text-base">
@@ -120,12 +127,19 @@ export const TailRegrowthModal = ({
           </Button>
 
           <Button
-            onClick={onCancel}
+            onClick={onDecline}
             variant="outline"
             className="w-full min-h-[44px] bg-transparent"
             size="lg"
           >
             否，承受傷害
+          </Button>
+          <Button
+            onClick={onAbort}
+            variant="ghost"
+            className="w-full min-h-[44px]"
+          >
+            取消攻擊，重新選人
           </Button>
         </DialogFooter>
       </DialogContent>

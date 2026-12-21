@@ -11,7 +11,16 @@ type BattleLog = Partial<IPublicBattle> & {
   damage?: number;
 };
 
+export type PublicAuctionAward = {
+  gameCreatedAt: string;
+  playerId: string;
+  timestamp: string;
+  trait: EVOLUTION_TRAITS;
+};
+
 type TradeLog = {
+  playerId?: string;
+  trait?: EVOLUTION_TRAITS;
   type?: string;
   giverId?: string;
   receiverId?: string;
@@ -24,14 +33,15 @@ export async function syncPlayerHistory(gameCreatedAt: string) {
   const [battleSnapshot, tradeSnapshot] = await Promise.all(
     [DB_PATH.COMBAT_LOGS, DB_PATH.TRADING_LOGS].map((path) => get(ref(database, path))),
   );
-  const [publicSnapshot, playersSnapshot] = await Promise.all(
-    [DB_PATH.PUBLIC_BATTLES, DB_PATH.PLAYERS]
+  const [publicSnapshot, playersSnapshot, auctionSnapshot] = await Promise.all(
+    [DB_PATH.PUBLIC_BATTLES, DB_PATH.PLAYERS, DB_PATH.PUBLIC_AUCTION_AWARDS]
       .map((path) => get(ref(database, path))),
   );
   const battles: Record<string, BattleLog> = battleSnapshot.val() ?? {};
   const published: Record<string, IPublicBattle> = publicSnapshot.val() ?? {};
   const trades: Record<string, TradeLog> = tradeSnapshot.val() ?? {};
   const players: Record<string, IPlayer> = playersSnapshot.val() ?? {};
+  const publishedAwards: Record<string, PublicAuctionAward> = auctionSnapshot.val() ?? {};
   const updates: Record<string, unknown> = {};
   const effectsByBattle = new Map<string, BattleLog[]>();
   for (const effect of Object.values(battles)) {
@@ -61,7 +71,17 @@ export async function syncPlayerHistory(gameCreatedAt: string) {
     };
   }
   for (const [key, log] of Object.entries(trades)) {
-    const { giverId, receiverId, amount, timestamp } = log;
+    const { giverId, receiverId, amount, timestamp, playerId, trait } = log;
+    if (log.type === "auction-award") {
+      if (!publishedAwards[key] && (!log.gameCreatedAt || log.gameCreatedAt === gameCreatedAt) &&
+          playerId && players[playerId] && timestamp && trait &&
+          Object.values(EVOLUTION_TRAITS).includes(trait)) {
+        updates[`${DB_PATH.PUBLIC_AUCTION_AWARDS}/${key}`] = {
+          timestamp, playerId, trait, gameCreatedAt,
+        };
+      }
+      continue;
+    }
     if (log.type !== "hp-transfer" || log.gameCreatedAt !== gameCreatedAt ||
         !giverId || !receiverId || !players[giverId] || !players[receiverId] ||
         typeof amount !== "number" || !timestamp ||

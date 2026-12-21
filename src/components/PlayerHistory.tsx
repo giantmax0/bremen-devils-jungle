@@ -55,26 +55,42 @@ function Outcome({ outcome, roster, followUp = false }: {
   );
 }
 
-export function PlayerBattleHistory({ roster, gameCreatedAt }: { roster: Roster; gameCreatedAt?: string }) {
+export function PlayerBattleHistory({ roster, gameCreatedAt, penalties }: {
+  roster: Roster;
+  gameCreatedAt?: string;
+  penalties?: IPlayer["passPenalties"];
+}) {
   const { data, loading, error } = useData<Record<string, IPublicBattle>>(DB_PATH.PUBLIC_BATTLES);
-  const battles = Object.entries(data ?? {})
-    .filter(([, battle]) => battle.gameCreatedAt === gameCreatedAt)
-    .sort(([, a], [, b]) => b.timestamp.localeCompare(a.timestamp));
+  const entries = [
+    ...Object.entries(data ?? {})
+      .filter(([, battle]) => battle.gameCreatedAt === gameCreatedAt)
+      .map(([id, battle]) => ({ id, type: "battle" as const, event: battle })),
+    ...Object.entries(penalties ?? {})
+      .map(([id, penalty]) => ({ id, type: "penalty" as const, event: penalty })),
+  ].sort((a, b) => b.event.timestamp.localeCompare(a.event.timestamp));
 
   return (
     <section aria-label="戰鬥紀錄" className="rounded-lg border bg-card p-4">
       {loading ? <p className="text-sm">載入中…</p> :
-        error ? <p className="text-sm">暫時無法讀取戰鬥紀錄。</p> :
-        battles.length === 0 ? <p className="text-sm">目前沒有戰鬥紀錄。</p> : (
-          <ul className="divide-y">
-            {battles.map(([id, battle]) => (
-              <li key={id} className="space-y-1 py-3">
-                <p className="text-xs text-muted-foreground">第 {GAME_STAGES[battle.stageIndex]?.round} 回合</p>
-                <Outcome outcome={battle} roster={roster} />
-                {battle.followUp && <Outcome outcome={battle.followUp} roster={roster} followUp />}
-              </li>
-            ))}
-          </ul>
+        entries.length === 0 && !error ? <p className="text-sm">目前沒有戰鬥紀錄。</p> : (
+          <>
+            {error && <p className="text-sm">暫時無法讀取公開戰鬥紀錄。</p>}
+            <ul className="divide-y">
+              {entries.map(({ id, type, event }) => (
+                <li key={id} className="space-y-1 py-3">
+                  <p className="text-xs text-muted-foreground">第 {GAME_STAGES[event.stageIndex]?.round} 回合</p>
+                  {type === "penalty" ? (
+                    <p className="text-sm">跳過兩次且未參與戰鬥，你失去 {event.amount} 點生命值。</p>
+                  ) : (
+                    <>
+                      <Outcome outcome={event} roster={roster} />
+                      {event.followUp && <Outcome outcome={event.followUp} roster={roster} followUp />}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
         )}
     </section>
   );

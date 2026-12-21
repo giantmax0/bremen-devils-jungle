@@ -256,7 +256,7 @@ export const CombatResultModal = ({
               </div>
               <div className="text-center text-sm font-semibold">
                 {wasBlockedByTail(originalAttacker.id, originalTarget.id)
-                  ? "斷尾求生抵銷本次攻擊傷害"
+                  ? "斷尾抵銷本次攻擊傷害"
                   : result.success
                     ? `造成 ${result.damageDealt} 點傷害`
                     : `失去 ${result.damageDealt} 點血量`}

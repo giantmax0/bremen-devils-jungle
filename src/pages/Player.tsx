@@ -159,6 +159,8 @@ const Player = () => {
   const shouldShowTraitSelection =
     game?.status === GAME_STATUS.IN_PROGRESS && !player.isDead &&
     isDiscussionStage && (hasParasitic || hasLionKing);
+  const showParasiteWarning =
+    activeTraitSelection === EVOLUTION_TRAITS.PARASITIC && !!selectedTargetId;
 
   // Get other players (exclude self and dead players)
   const otherPlayers = allPlayers
@@ -374,10 +376,18 @@ const Player = () => {
                         </div>
                       </ScrollArea>
 
+                      {showParasiteWarning && (
+                        <p id="parasite-target-warning" role="status"
+                          className="rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                          確認後無法更換寄生對象。
+                        </p>
+                      )}
+
                       {/* Confirm Button */}
                       <div className="flex gap-2 pt-2">
                         <Button
                           onClick={handleConfirm}
+                          aria-describedby={showParasiteWarning ? "parasite-target-warning" : undefined}
                           disabled={!selectedTargetId || isConfirming}
                           className="flex-1 min-h-[44px]"
                         >

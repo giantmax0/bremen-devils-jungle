@@ -1,9 +1,9 @@
 import { get, ref } from "firebase/database";
-import { processCombatPhase } from "@/utils/combatLogic";
+import { processCombatPhase, resolveSpeciesExtinction, type KillReward } from "@/utils/combatLogic";
 import { updateData } from "@/services/firebaseHelpers";
-import { DB_PATH, GAME_STATUS } from "@/constants";
+import { DB_PATH, EVOLUTION_TRAITS, GAME_STAGE_TYPE, GAME_STAGES, GAME_STATUS } from "@/constants";
 import { database } from "@/firebaseConfig";
-import type { IPlayer, IGame } from "@/interfaces";
+import type { IPlayer, IGame, ITraitEffectLog } from "@/interfaces";
 import { getStartingHp } from "@/utils/game";
 
 export const COMBAT_CHANGED = "戰鬥狀態已更新，請重新選擇玩家。";
@@ -46,6 +46,49 @@ async function writeCombat(updates: Record<string, unknown>) {
   }
 }
 
+function addPlayerChanges(
+  updates: Record<string, unknown>,
+  players: Record<string, IPlayer>,
+  previousPlayers: Record<string, IPlayer>,
+) {
+  for (const player of Object.values(players)) {
+    const previous = previousPlayers[player.id];
+    for (const [field, value] of Object.entries(player)) {
+      if (value !== previous?.[field as keyof IPlayer]) {
+        updates[`players/${player.id}/${field}`] = value;
+      }
+    }
+    if (previous?.isDead !== player.isDead) {
+      updates[`roster/${player.id}/isDead`] = player.isDead;
+    }
+  }
+}
+
+function addEffectLogs(
+  updates: Record<string, unknown>,
+  combatLogRef: string,
+  traits: ITraitEffectLog[],
+  killRewards: KillReward[],
+) {
+  const timestamp = new Date().toISOString();
+  for (const effect of traits) {
+    updates[`${DB_PATH.COMBAT_LOGS}/trait-${crypto.randomUUID()}`] = {
+      timestamp,
+      type: "trait-effect",
+      combatLogRef,
+      ...effect,
+    };
+  }
+  for (const reward of killRewards) {
+    updates[`${DB_PATH.COMBAT_LOGS}/kill-${crypto.randomUUID()}`] = {
+      timestamp,
+      type: "kill-reward",
+      combatLogRef,
+      ...reward,
+    };
+  }
+}
+
 export const handlePlayerAttack = async (
   attacker: IPlayer,
   target: IPlayer,
@@ -73,35 +116,47 @@ export const handlePlayerAttack = async (
   );
   if (!result.damageDealt) throw new Error(result.reason);
 
-  const timestamp = new Date().toISOString();
   const { key, updates } = makeCombatWrite(game, {
     attackerId: attacker.id,
     targetId: target.id,
     success: result.success,
     damage: result.damageDealt,
   });
-  for (const player of Object.values(result.players)) {
-    const previous = players?.[player.id];
-    for (const [field, value] of Object.entries(player)) {
-      if (value !== previous?.[field as keyof IPlayer]) {
-        updates[`players/${player.id}/${field}`] = value;
-      }
-    }
-    if (previous?.isDead !== player.isDead) {
-      updates[`roster/${player.id}/isDead`] = player.isDead;
-    }
-  }
-  for (const effect of result.traitsTriggered) {
-    updates[`${DB_PATH.COMBAT_LOGS}/trait-${crypto.randomUUID()}`] = {
-      timestamp,
-      type: "trait-effect",
-      combatLogRef: key,
-      ...effect,
-    };
-  }
+  addPlayerChanges(updates, result.players, players ?? {});
+  addEffectLogs(updates, key, result.traitsTriggered, result.killRewards);
   await writeCombat(updates);
   return result;
 };
+
+export async function executeSpeciesExtinction(game: IGame, casterId: string, elementNumber: number) {
+  if (game.status !== GAME_STATUS.IN_PROGRESS || game.speciesExtinctionUsed ||
+      GAME_STAGES[game.stageIndex]?.type !== GAME_STAGE_TYPE.DISCUSSION ||
+      ![1, 2, 3, 4].includes(elementNumber)) {
+    throw new Error("目前無法使用物種滅絕。");
+  }
+  const previousPlayers = (await readCombatPlayers(game)) ?? {};
+  const players = Object.fromEntries(
+    Object.values(previousPlayers).map((player) => [player.id, { ...player }]),
+  );
+  const caster = players[casterId];
+  if (!caster || caster.isDead || caster.hp <= 0 ||
+      !caster.evolutionCards?.includes(EVOLUTION_TRAITS.SPECIES_EXTINCTION)) {
+    throw new Error("請選擇仍存活的物種滅絕持有者。");
+  }
+  const result = resolveSpeciesExtinction(caster, elementNumber, players);
+  const { key, updates } = makeCombatWrite(game, {
+    type: "species-extinction",
+    casterId,
+    elementNumber,
+    affectedCount: result.affectedIds.length,
+    deathCount: result.deaths.length,
+  });
+  updates[`${DB_PATH.GAME}/speciesExtinctionUsed`] = true;
+  addPlayerChanges(updates, players, previousPlayers);
+  addEffectLogs(updates, key, result.traitsTriggered, result.killRewards);
+  await writeCombat(updates);
+  return result;
+}
 
 export async function resetCombatState(game: IGame, expectedPlayerCount: number) {
   const players = Object.values((await readCombatPlayers(game)) ?? {});

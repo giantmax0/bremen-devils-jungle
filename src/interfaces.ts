@@ -38,6 +38,7 @@ export interface IGame {
   status: GAME_STATUS;
   stageIndex: number;
   combatRevision?: number;
+  speciesExtinctionUsed?: boolean;
   round?: number;
   maxElementCount: number;
   damage: number;

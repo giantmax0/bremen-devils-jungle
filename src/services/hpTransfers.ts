@@ -37,13 +37,16 @@ export async function transferHp(game: IGame, giverId: string, receiverId: strin
   }
 
   const receivedTotal = (receiver.tradeReceivedHp ?? 0) + amount;
+  const key = `transfer-${crypto.randomUUID()}`;
+  const timestamp = new Date().toISOString();
   await update(ref(database), {
     [`${DB_PATH.PLAYERS}/${giverId}/hp`]: increment(-amount),
     [`${DB_PATH.PLAYERS}/${receiverId}/hp`]: increment(amount),
     [`${DB_PATH.PLAYERS}/${receiverId}/tradeReceivedHp`]: increment(amount),
-    [`${DB_PATH.TRADING_LOGS}/transfer-${crypto.randomUUID()}`]: {
+    ...makeTradeReceipts(key, giverId, receiverId, amount, timestamp, currentGame.createdAt),
+    [`${DB_PATH.TRADING_LOGS}/${key}`]: {
       type: "hp-transfer",
-      timestamp: new Date().toISOString(),
+      timestamp,
       gameCreatedAt: currentGame.createdAt,
       stageIndex: currentGame.stageIndex,
       giverId,
@@ -53,4 +56,19 @@ export async function transferHp(game: IGame, giverId: string, receiverId: strin
       description: `${giver.number} 號 ${giver.nickname} 給 ${receiver.number} 號 ${receiver.nickname} ${amount} 血。接收者本局累計收到 ${receivedTotal}／${TRADE_RECEIVE_LIMIT} 血。`,
     },
   });
+}
+
+export function makeTradeReceipts(
+  key: string, giverId: string, receiverId: string, amount: number,
+  timestamp: string, gameCreatedAt: string,
+) {
+  const common = { amount, timestamp, gameCreatedAt };
+  return {
+    [`${DB_PATH.PLAYERS}/${giverId}/tradeHistory/${key}`]: {
+      ...common, otherPlayerId: receiverId, direction: "sent",
+    },
+    [`${DB_PATH.PLAYERS}/${receiverId}/tradeHistory/${key}`]: {
+      ...common, otherPlayerId: giverId, direction: "received",
+    },
+  };
 }

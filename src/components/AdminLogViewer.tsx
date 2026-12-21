@@ -67,7 +67,7 @@ export const AdminLogViewer = () => {
               return (
                 <div key={log.id} className="rounded-lg border p-3 text-sm">
                   <div className="flex items-center justify-between gap-2">
-                    <Badge variant="outline">{isKill ? "擊殺獎勵" : "物種滅絕"}</Badge>
+                    <Badge variant="outline">{isKill ? "擊殺獎勵" : "物種消亡"}</Badge>
                     <span className="text-xs text-muted-foreground">
                       {formatTimestamp(log.timestamp)}
                     </span>

@@ -48,7 +48,10 @@ interface AdminTraitAssignmentProps {
   game: IGame;
 }
 
-const getMaxBid = (hp: number) => Math.max(0, hp - 1);
+const getMaxBid = (player: IPlayer) => {
+  const discount = player.evolutionCards?.includes(EVOLUTION_TRAITS.GENE_MUTATION) ? 3 : 0;
+  return Math.max(0, player.hp + discount - 1);
+};
 
 const getBidDiscount = (player: IPlayer, bid: number) =>
   player.evolutionCards?.includes(EVOLUTION_TRAITS.GENE_MUTATION)
@@ -149,7 +152,7 @@ export const AdminTraitAssignment = ({
     const player = players[playerId];
     if (!player) return;
 
-    const clampedValue = Math.max(0, Math.min(value, getMaxBid(player.hp)));
+    const clampedValue = Math.max(0, Math.min(value, getMaxBid(player)));
     setHpDeductions((prev) => ({
       ...prev,
       [playerId]: clampedValue,
@@ -188,8 +191,8 @@ export const AdminTraitAssignment = ({
         return;
       }
       if (!Number.isInteger(hpDeduction) || hpDeduction < 0 ||
-          hpDeduction > getMaxBid(player.hp)) {
-        toast.error(`出價必須低於目前血量（${player.hp}），請調整出價。`);
+          hpDeduction > getMaxBid(player)) {
+        toast.error(`出價過高，這位玩家目前最多可出價 ${getMaxBid(player)} 血。`);
         return;
       }
 
@@ -297,7 +300,7 @@ export const AdminTraitAssignment = ({
                 const selectedTrait = selectedTraits[player.id];
                 const hpDeduction = hpDeductions[player.id] || 0;
 
-                const maxBid = getMaxBid(player.hp);
+                const maxBid = getMaxBid(player);
                 const bidExceedsLimit = hpDeduction > maxBid;
                 const geneticMutationReduction = getBidDiscount(player, hpDeduction);
                 const finalHpDeduction = hpDeduction - geneticMutationReduction;
@@ -649,7 +652,7 @@ export const AdminTraitAssignment = ({
                                 )}
                                 {bidExceedsLimit && (
                                   <p role="alert" className="text-sm text-red-600">
-                                    出價必須低於目前血量，請調整出價。
+                                    出價過高，目前最多可出價 {maxBid} 血。
                                   </p>
                                 )}
                               </div>

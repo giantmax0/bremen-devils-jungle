@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import clsx from "clsx";
 import { toast } from "sonner";
-import { processCombatPhase } from "@/utils/combatLogic";
+import { processCombatPhase, type KillReward } from "@/utils/combatLogic";
 import { getStartingHp } from "@/utils/game";
 import { COMBAT_CHANGED, handlePlayerAttack, resetCombatState } from "@/services/combatServices";
 import type { IGame } from "@/interfaces";
@@ -38,6 +38,7 @@ interface CombatResult {
   target: IPlayer;
   damageDealt: number;
   traitsTriggered: any[];
+  killRewards: KillReward[];
 }
 
 interface TailRegrowthDecisions {

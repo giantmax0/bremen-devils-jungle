@@ -19,19 +19,19 @@ export function AdminSpeciesExtinction({ game, players }: {
   const caster = holders.find((player) => player.id === selectedCaster) ?? holders[0];
 
   if (game.status !== GAME_STATUS.IN_PROGRESS) return null;
-  if (game.speciesExtinctionUsed) return <p className="mt-4 text-sm">本局已使用物種滅絕。</p>;
+  if (game.speciesExtinctionUsed) return <p className="mt-4 text-sm">本局已使用物種消亡。</p>;
   if (!caster) return null;
 
   async function apply() {
     if (!caster || isApplying) return;
-    if (!window.confirm(`確定讓 ${caster.nickname} 發動物種滅絕？所有元素編號 ${elementNumber} 的火、水、木玩家會失去 5 點生命值。每局只能使用一次。`)) return;
+    if (!window.confirm(`確定讓 ${caster.nickname} 發動物種消亡？所有元素編號 ${elementNumber} 的火、水、木玩家會失去 5 點生命值。每局只能使用一次。`)) return;
 
     setIsApplying(true);
     try {
       const result = await executeSpeciesExtinction(game, caster.id, elementNumber);
-      toast.success(`物種滅絕已結算，${result.affectedIds.length} 人扣血、${result.deaths.length} 人死亡。`);
+      toast.success(`物種消亡已結算，${result.affectedIds.length} 人扣血、${result.deaths.length} 人死亡。`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "物種滅絕結算失敗。");
+      toast.error(error instanceof Error ? error.message : "物種消亡結算失敗。");
     } finally {
       setIsApplying(false);
     }
@@ -39,7 +39,7 @@ export function AdminSpeciesExtinction({ game, players }: {
 
   return (
     <section className="mt-5 space-y-3 rounded-lg border p-4">
-      <h3 className="font-semibold">物種滅絕</h3>
+      <h3 className="font-semibold">物種消亡</h3>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 text-sm">
           發動者
@@ -59,7 +59,7 @@ export function AdminSpeciesExtinction({ game, players }: {
         </label>
       </div>
       <Button onClick={apply} disabled={isApplying}>
-        {isApplying ? "結算中…" : "結算物種滅絕"}
+        {isApplying ? "結算中…" : "結算物種消亡"}
       </Button>
     </section>
   );

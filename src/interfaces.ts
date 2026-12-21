@@ -18,6 +18,7 @@ export interface IPlayer {
   type: PLAYER_TYPE;
   elementCount: number;
   hp: number;
+  tradeReceivedHp?: number;
   protected: boolean;
   hasFought?: boolean;
   isResting: boolean;

@@ -1,11 +1,25 @@
 import { ChevronDown, LockKeyhole } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { GAME_STAGE_TYPE, GAME_STAGES, GAME_STATUS } from "@/constants";
-import type { IGame } from "@/interfaces";
+import { DB_PATH, GAME_STAGE_TYPE, GAME_STAGES, GAME_STATUS } from "@/constants";
+import type { IGame, IPlayerSummary } from "@/interfaces";
 import { getAvailableTraits, getTraitDescription, getTraitLabel } from "@/utils/labelHelper";
 
-export function PlayerTraitGuide({ game }: { game: IGame }) {
+import { useData } from "@/services/firebaseHelpers";
+import type { PublicAuctionAward } from "@/services/playerHistory";
+
+export function PlayerTraitGuide({ game, roster }: {
+  game: IGame;
+  roster: Record<string, IPlayerSummary> | null;
+}) {
+  const { data, loading, error } = useData<Record<string, PublicAuctionAward>>(DB_PATH.PUBLIC_AUCTION_AWARDS);
   if (game.status === GAME_STATUS.JOINING) return null;
+
+  const winners = new Map<PublicAuctionAward["trait"], PublicAuctionAward>();
+  for (const award of Object.values(data ?? {})) {
+    if (award.gameCreatedAt !== game.createdAt) continue;
+    const previous = winners.get(award.trait);
+    if (!previous || award.timestamp > previous.timestamp) winners.set(award.trait, award);
+  }
 
   return (
     <Card className="border-0 shadow-sm">
@@ -37,14 +51,24 @@ export function PlayerTraitGuide({ game }: { game: IGame }) {
                 <ChevronDown className="h-4 w-4 text-muted-foreground group-open:rotate-180" aria-hidden="true" />
               </summary>
               <ul className="divide-y border-t px-3">
-                {getAvailableTraits(stage.round).map((trait) => (
-                  <li key={trait} className="py-3">
-                    <h3 className="text-sm font-semibold">{getTraitLabel(trait)}</h3>
-                    <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                      {getTraitDescription(trait)}
-                    </p>
-                  </li>
-                ))}
+                {getAvailableTraits(stage.round).map((trait) => {
+                  const award = winners.get(trait);
+                  const player = award && roster?.[award.playerId];
+                  return (
+                    <li key={trait} className="py-3">
+                      <h3 className="text-sm font-semibold">{getTraitLabel(trait)}</h3>
+                      <p className="mt-1 text-xs font-medium">
+                        {error ? "暫時無法讀取得標資料" :
+                          loading || (award && !roster) ? "得標資料載入中…" :
+                          player ? `得標者：${player.number} 號 ${player.nickname}` :
+                          award ? "得標者資料暫時無法顯示" : "尚無得標紀錄"}
+                      </p>
+                      <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                        {getTraitDescription(trait)}
+                      </p>
+                    </li>
+                  );
+                })}
               </ul>
             </details>
           );

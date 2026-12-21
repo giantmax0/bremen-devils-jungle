@@ -3,6 +3,19 @@ import { EVOLUTION_TRAITS, PLAYER_TYPE, SCAVENGER_HP_PER_DEATH } from "@/constan
 
 const BLOODTHIRSTY_ADDITIONAL_AMOUNT = 2;
 const LION_KING_HEAL_AMOUNT = 3;
+const KILL_REWARD_HP = 3;
+
+export interface KillReward {
+  killerId: string;
+  victimId: string;
+  hp: number;
+}
+
+const awardKill = (killer: IPlayer, victimId: string, rewards: KillReward[]) => {
+  if (killer.isDead || killer.hp <= 0 || killer.id === victimId) return;
+  killer.hp += KILL_REWARD_HP;
+  rewards.push({ killerId: killer.id, victimId, hp: KILL_REWARD_HP });
+};
 
 const updateDeathStatus = (player: IPlayer) => {
   if (player.hp <= 0) {
@@ -126,6 +139,33 @@ export const applyScavengerDeaths = (
   }
 };
 
+export const resolveSpeciesExtinction = (
+  caster: IPlayer,
+  elementNumber: number,
+  players: Record<string, IPlayer>,
+) => {
+  const traitsTriggered: ITraitEffectLog[] = [];
+  const killRewards: KillReward[] = [];
+  const deaths: string[] = [];
+  const affected = Object.values(players).filter((player) =>
+    !player.isDead && player.hp > 0 &&
+    player.type !== PLAYER_TYPE.ELECTRIC && player.elementCount === elementNumber,
+  );
+  for (const player of affected) {
+    player.hp = Math.max(0, player.hp - 5);
+    updateDeathStatus(player);
+    if (player.isDead) deaths.push(player.id);
+  }
+  for (const id of deaths) awardKill(caster, id, killRewards);
+  applyScavengerDeaths(players, deaths, traitsTriggered);
+  return {
+    affectedIds: affected.map((player) => player.id),
+    deaths,
+    traitsTriggered,
+    killRewards,
+  };
+};
+
 /**
  * Apply evolution trait effects that occur after combat.
  */
@@ -165,7 +205,9 @@ export const processCombatPhase = (
   interruptedBySpikes?: boolean;
   players: { [key: string]: IPlayer };
   traitsTriggered: ITraitEffectLog[];
+  killRewards: KillReward[];
 } => {
+  const killRewards: KillReward[] = [];
   const previouslyAlive = new Set(
     Object.values(allPlayers).filter((player) => !player.isDead && player.hp > 0).map((player) => player.id),
   );
@@ -180,6 +222,7 @@ export const processCombatPhase = (
       damageDealt: 0,
       players: allPlayers,
       traitsTriggered: [],
+      killRewards,
     };
   }
 
@@ -192,6 +235,7 @@ export const processCombatPhase = (
       damageDealt: 0,
       players: allPlayers,
       traitsTriggered: [],
+      killRewards,
     };
   }
 
@@ -208,6 +252,7 @@ export const processCombatPhase = (
       damageDealt: 0,
       players: allPlayers,
       traitsTriggered: [],
+      killRewards,
     };
   }
 
@@ -219,6 +264,7 @@ export const processCombatPhase = (
     game.damage,
     allPlayers,
     game,
+    killRewards,
   );
 
   const minion = result.attacker.evolutionCards?.includes(EVOLUTION_TRAITS.LION_KING)
@@ -229,7 +275,7 @@ export const processCombatPhase = (
       !result.attacker.isDead && !result.target.isDead && !result.target.protected) {
     const followUp = resolveDirectCombat(
       minion, result.target, game.maxElementCount, game.damage,
-      allPlayers, game, true,
+      allPlayers, game, killRewards, result.attacker,
     );
 
     if (followUp.success && !followUp.attacker.isDead) {
@@ -266,6 +312,7 @@ export const processCombatPhase = (
   return {
     ...result,
     players: allPlayers,
+    killRewards,
   };
 };
 
@@ -276,8 +323,10 @@ const resolveDirectCombat = (
   damage: number,
   allPlayers: { [key: string]: IPlayer },
   game: IGame,
-  isMinionCombat: boolean = false,
+  killRewards: KillReward[],
+  lionKing?: IPlayer,
 ) => {
+  const isMinionCombat = !!lionKing;
   const playerCount = Object.keys(allPlayers).length;
   const updatedAttacker = { ...attacker };
   const updatedTarget = { ...target };
@@ -361,6 +410,9 @@ const resolveDirectCombat = (
           updatedAttacker.hp - hpBeforeReward - transfer,
           traitsTriggered,
         );
+        if (updatedTarget.isDead) {
+          awardKill(lionKing ?? updatedAttacker, updatedTarget.id, killRewards);
+        }
       },
     );
   } else {

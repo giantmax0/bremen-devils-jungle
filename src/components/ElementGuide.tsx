@@ -1,19 +1,24 @@
-import { CORE_PLAYER_TYPES, PLAYER_TYPE, PLAYER_TYPE_LABELS } from "@/constants";
+import { EVOLUTION_TRAITS, GAME_STAGES, GAME_STAGE_TYPE, CORE_PLAYER_TYPES, PLAYER_TYPE, PLAYER_TYPE_LABELS } from "@/constants";
+import { getAvailableTraits } from "@/utils/labelHelper";
 import type { IPlayer } from "@/interfaces";
 import { canWinByElement } from "@/utils/combatLogic";
 
-export function ElementGuide({ player, count, max }: {
+export function ElementGuide({ player, count, max, stageIndex }: {
   player: IPlayer;
+  stageIndex: number;
   count: number;
   max: number;
 }) {
+  const showAmphibious = GAME_STAGES.some((stage, index) =>
+    index <= stageIndex && stage.type === GAME_STAGE_TYPE.EVOLUTION &&
+    getAvailableTraits(stage.round).includes(EVOLUTION_TRAITS.AMPHIBIOUS));
   const electric = count - CORE_PLAYER_TYPES.length * max;
   const types = electric > 0 ? [...CORE_PLAYER_TYPES, PLAYER_TYPE.ELECTRIC] : CORE_PLAYER_TYPES;
   const numbers = Array.from({ length: max }, (_, i) => i + 1);
   return (
     <details className="rounded-lg border bg-card p-4 text-sm">
       <summary className="cursor-pointer font-semibold">戰鬥幫助卡 · {count} 人局完整克制表</summary>
-      <p className="mt-3 text-muted-foreground">從左欄選攻擊方，右側查看攻擊結果。先看元素，相同元素再看編號。</p>
+      <p className="mt-3 text-muted-foreground">先判定元素，再判定號碼。</p>
       {["元素", "同元素編號"].map((title, index) => {
         const same = index === 1;
         const units = same
@@ -39,7 +44,10 @@ export function ElementGuide({ player, count, max }: {
           </table>
         );
       })}
-      <p className="mt-3 text-muted-foreground">表中為基本判定。僅一方持有兩棲時，同元素對戰由該方獲勝。保護區內的玩家不可攻擊。</p>
+      <p className="mt-3 text-muted-foreground">
+        {showAmphibious && "僅一方持有兩棲時，同元素對戰由該方獲勝。"}
+        無法攻擊保護區內的玩家。
+      </p>
     </details>
   );
 }

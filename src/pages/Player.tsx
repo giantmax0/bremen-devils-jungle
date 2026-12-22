@@ -233,7 +233,7 @@ const Player = () => {
         )}
         <PlayerCard player={player} showDetailed={!isPreparationStage} />
         {game?.status === GAME_STATUS.IN_PROGRESS && !isPreparationStage && allPlayers && (
-          <ElementGuide player={player} count={Object.keys(allPlayers).length} max={game.maxElementCount} />
+          <ElementGuide stageIndex={currentStageIndex} player={player} count={Object.keys(allPlayers).length} max={game.maxElementCount} />
         )}
         {game && <PlayerTraitReminders game={game} player={player} />}
 

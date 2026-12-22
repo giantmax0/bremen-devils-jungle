@@ -24,8 +24,14 @@ export const AdminStageController = () => {
   const isLastStage = currentStageIndex >= GAME_STAGES.length - 1;
   const isFirstStage = currentStageIndex <= 0;
 
-  const clearCombatStates = async () => {
-    if (!players) return;
+  const changeStage = async (stageIndex: number) => {
+    if (currentStage?.type !== GAME_STAGE_TYPE.COMBAT) {
+      return updateData(DB_PATH.GAME, { stageIndex });
+    }
+    if (!players) {
+      toast.error("尚未取得玩家名單，請稍後再試。");
+      return;
+    }
 
     const updates: Record<string, boolean> = {};
     Object.values(players).forEach((player) => {
@@ -41,24 +47,14 @@ export const AdminStageController = () => {
         updates[`players/${player.id}/hasUsedMinionTailRegrowth`] = false;
       }
     });
-    if (Object.keys(updates).length > 0) {
-      await updateData("", updates);
-    }
+    await updateData("/", { ...updates, "game/stageIndex": stageIndex });
 
     toast.success("已清除所有玩家的戰鬥狀態");
   };
 
   const handlePreviousStage = async () => {
     if (game && !isFirstStage) {
-      const newStageIndex = currentStageIndex - 1;
-
-      if (currentStage?.type === GAME_STAGE_TYPE.COMBAT) {
-        await clearCombatStates();
-      }
-
-      await updateData(DB_PATH.GAME, {
-        stageIndex: newStageIndex,
-      });
+      await changeStage(currentStageIndex - 1);
     }
   };
 
@@ -71,8 +67,7 @@ export const AdminStageController = () => {
         await updateData(DB_PATH.GAME, { status: GAME_STATUS.ENDED });
         return;
       }
-      if (currentStage?.type === GAME_STAGE_TYPE.COMBAT) await clearCombatStates();
-      await updateData(DB_PATH.GAME, { stageIndex: currentStageIndex + 1 });
+      await changeStage(currentStageIndex + 1);
     } catch {
       toast.error("無法更新遊戲階段，請確認網路後再試。");
     }
@@ -80,18 +75,7 @@ export const AdminStageController = () => {
 
   const handleResetStage = async () => {
     if (game) {
-      const newStage = GAME_STAGES[0];
-
-      if (
-        currentStage?.type === GAME_STAGE_TYPE.COMBAT &&
-        newStage?.type !== GAME_STAGE_TYPE.COMBAT
-      ) {
-        await clearCombatStates();
-      }
-
-      await updateData(DB_PATH.GAME, {
-        stageIndex: 0,
-      });
+      await changeStage(0);
     }
   };
 

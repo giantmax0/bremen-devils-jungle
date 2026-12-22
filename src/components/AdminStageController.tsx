@@ -29,19 +29,20 @@ export const AdminStageController = () => {
 
     const updates: Record<string, boolean> = {};
     Object.values(players).forEach((player) => {
-      updates[`${player.id}/isResting`] = false;
-      updates[`${player.id}/protected`] = false;
-      updates[`${player.id}/isPassed`] = false;
-      updates[`${player.id}/hasFought`] = false;
+      updates[`players/${player.id}/isResting`] = false;
+      updates[`roster/${player.id}/protected`] = false;
+      updates[`players/${player.id}/protected`] = false;
+      updates[`players/${player.id}/isPassed`] = false;
+      updates[`players/${player.id}/hasFought`] = false;
       if (player.hasUsedTailRegrowth !== undefined) {
-        updates[`${player.id}/hasUsedTailRegrowth`] = false;
+        updates[`players/${player.id}/hasUsedTailRegrowth`] = false;
       }
       if (player.hasUsedMinionTailRegrowth !== undefined) {
-        updates[`${player.id}/hasUsedMinionTailRegrowth`] = false;
+        updates[`players/${player.id}/hasUsedMinionTailRegrowth`] = false;
       }
     });
     if (Object.keys(updates).length > 0) {
-      await updateData(DB_PATH.PLAYERS, updates);
+      await updateData("", updates);
     }
 
     toast.success("已清除所有玩家的戰鬥狀態");

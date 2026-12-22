@@ -373,7 +373,7 @@ const resolveDirectCombat = (
     };
   }
 
-  const elementValid = _canAttackBasedOnElement(
+  const elementValid = canWinByElement(
     attacker,
     target,
     maxElementCount,
@@ -471,9 +471,9 @@ const FAILED_ATTACK_MAP = {
   [PLAYER_TYPE.ELECTRIC]: PLAYER_TYPE.ELECTRIC,
 };
 
-const _canAttackBasedOnElement = (
-  attacker: IPlayer,
-  target: IPlayer,
+export const canWinByElement = (
+  attacker: Pick<IPlayer, "type" | "elementCount">,
+  target: Pick<IPlayer, "type" | "elementCount">,
   maxElementCount: number,
   playerCount: number,
 ) => {

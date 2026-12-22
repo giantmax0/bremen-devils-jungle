@@ -226,8 +226,8 @@ export const AdminCombatSelector = ({
 
     const message =
       currentTailType === "main"
-        ? `${pendingCombat.target.nickname} 使用了斷尾`
-        : `${pendingCombat.target.nickname} 使用了斷尾對抗手下攻擊`;
+        ? `${pendingCombat.target.number} 號 ${pendingCombat.target.nickname} 使用了斷尾`
+        : `${pendingCombat.target.number} 號 ${pendingCombat.target.nickname} 使用了斷尾對抗手下攻擊`;
 
     toast.success(message);
     executeCombat(pendingCombat.attacker, pendingCombat.target, newDecisions);
@@ -278,7 +278,7 @@ export const AdminCombatSelector = ({
       };
 
       const updates: Record<string, unknown> = {};
-      let toastMessage = `${attacker.nickname} 已跳過此回合`;
+      let toastMessage = `${attacker.number} 號 ${attacker.nickname} 已跳過此回合`;
 
       // If player has already passed, apply damage penalty first
       if (shouldPunish && currentStage?.type === GAME_STAGE_TYPE.COMBAT) {
@@ -323,7 +323,7 @@ export const AdminCombatSelector = ({
             };
           }
         }
-        toastMessage = `${attacker.nickname} 再次跳過並失去 ${penalty.amount} 點生命值`;
+        toastMessage = `${attacker.number} 號 ${attacker.nickname} 再次跳過並失去 ${penalty.amount} 點生命值`;
       } else if (hasAlreadyPassed && attacker.hasFought) {
         updatePayload.isResting = true;
       }

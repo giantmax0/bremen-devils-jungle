@@ -59,6 +59,9 @@ function addPlayerChanges(
         updates[`players/${player.id}/${field}`] = value;
       }
     }
+    if (previous?.protected !== player.protected) {
+      updates[`roster/${player.id}/protected`] = !!player.protected;
+    }
     if (previous?.isDead !== player.isDead) {
       updates[`roster/${player.id}/isDead`] = player.isDead;
     }
@@ -170,6 +173,7 @@ export async function executeSpeciesExtinction(game: IGame, casterId: string, el
     type: "species-extinction",
     casterId,
     elementNumber,
+    affectedIds: result.affectedIds,
     affectedCount: result.affectedIds.length,
     deathCount: result.deaths.length,
   });
@@ -202,6 +206,7 @@ export async function resetCombatState(game: IGame, expectedPlayerCount: number)
     updates[`${path}/isPassed`] = false;
     updates[`${path}/isDead`] = false;
     updates[`${path}/death`] = null;
+    updates[`roster/${id}/protected`] = false;
     updates[`roster/${id}/isDead`] = false;
     updates[`${path}/hasFought`] = false;
   }

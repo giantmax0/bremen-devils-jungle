@@ -181,7 +181,7 @@ const PlayerHpEditor = ({
       }
       await updateData("/", updates);
       toast.success(
-        `${player.nickname} 的血量已更新為 ${hp}${hp <= 0 ? "（已死亡）" : ""}`,
+        `${player.number} 號 ${player.nickname} 的血量已更新為 ${hp}${hp <= 0 ? "（已死亡）" : ""}`,
       );
       onBack();
     } catch (error) {

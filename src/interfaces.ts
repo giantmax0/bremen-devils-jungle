@@ -35,7 +35,7 @@ export interface IPlayer {
   hasUsedMinionTailRegrowth?: boolean; // for minion attack on TAIL_REGROWTH
 }
 
-export type IPlayerSummary = Pick<IPlayer, "id" | "nickname" | "number" | "isDead">;
+export type IPlayerSummary = Pick<IPlayer, "id" | "nickname" | "number" | "isDead" | "protected">;
 
 export interface IPassPenalty {
   timestamp: string;

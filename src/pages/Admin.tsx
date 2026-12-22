@@ -1,3 +1,6 @@
+import { useData } from "@/services/firebaseHelpers";
+import { DB_PATH } from "@/constants";
+import { TargetAnnouncements } from "@/components/TargetAnnouncements";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -45,6 +48,11 @@ const Admin = () => {
   const [isStarting, setIsStarting] = useState(false);
   const { data: game, loading: gameLoading } = useGame();
   const { data: players, loading: playersLoading } = usePlayers();
+  const { data: combatLogs } = useData<Record<string, {
+    type?: string; gameCreatedAt: string; elementNumber: number; affectedIds?: string[]; affectedCount: number;
+  }>>(DB_PATH.COMBAT_LOGS);
+  const extinction = Object.values(combatLogs ?? {}).find(log =>
+    log.type === "species-extinction" && log.gameCreatedAt === game?.createdAt);
   const gameCreatedAt = game?.createdAt;
   useEffect(() => {
     if (gameCreatedAt) void syncPlayerHistory(gameCreatedAt).catch(console.error);
@@ -185,6 +193,11 @@ const Admin = () => {
             onValueChange={setActiveTab}
             className="w-full"
           >
+            {players && game.status === GAME_STATUS.IN_PROGRESS &&
+              (isCombatStage || currentStage.type === GAME_STAGE_TYPE.DISCUSSION) && (
+                <TargetAnnouncements key={game.createdAt} players={players}
+                  extinction={extinction} gameId={String(game.createdAt)} combat={isCombatStage} />
+              )}
             {/* Sticky Tab Bar for Mobile */}
             <div className="sticky top-[89px] sm:top-[97px] z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b mb-4 -mx-4 px-4 py-2">
               <TabsList

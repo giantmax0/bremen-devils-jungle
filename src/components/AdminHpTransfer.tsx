@@ -34,7 +34,7 @@ export function AdminHpTransfer({ game, players }: {
     setIsSubmitting(true);
     try {
       await transferHp(game, giver.id, receiver.id, amountHp);
-      toast.success(`${giver.nickname} 已轉 ${amountHp} 血給 ${receiver.nickname}。`);
+      toast.success(`${giver.number} 號 ${giver.nickname} 已轉 ${amountHp} 血給 ${receiver.number} 號 ${receiver.nickname}。`);
       setAmount("");
     } catch (error) {
       const message = error instanceof Error ? error.message : "";

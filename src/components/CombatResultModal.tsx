@@ -58,15 +58,9 @@ export const CombatResultModal = ({
   const attackerHpChange = result.attacker.hp - originalAttacker.hp;
   const targetHpChange = result.target.hp - originalTarget.hp;
 
-  // Get player info by ID
-  const getPlayerInfo = (playerId: string) => {
-    if (!allPlayers || !allPlayers[playerId]) {
-      return { number: -1, nickname: "未知玩家" };
-    }
-    return {
-      number: allPlayers[playerId].number,
-      nickname: allPlayers[playerId].nickname,
-    };
+  const playerLabel = (id: string) => {
+    const p = allPlayers?.[id];
+    return p ? `${p.number} 號 ${p.nickname}` : "未知玩家";
   };
 
   const wasBlockedByTail = (attackerId: string, targetId: string) =>
@@ -76,8 +70,8 @@ export const CombatResultModal = ({
     );
 
   const traitMessages = result.traitsTriggered.map((effect) => {
-    const source = getPlayerInfo(effect.sourceId).nickname;
-    const target = getPlayerInfo(effect.targetId).nickname;
+    const source = playerLabel(effect.sourceId);
+    const target = playerLabel(effect.targetId);
     const amount = Math.abs(effect.damage);
     switch (effect.trait) {
       case EVOLUTION_TRAITS.SHARP_SPIKES:
@@ -109,13 +103,13 @@ export const CombatResultModal = ({
   const effectMessages = [
     ...traitMessages,
     ...result.killRewards.map(({ killerId, victimId, hp }) =>
-      `${getPlayerInfo(killerId).nickname} 擊殺 ${getPlayerInfo(victimId).nickname}，獲得 ${hp} 點生命值。`,
+      `${playerLabel(killerId)} 擊殺 ${playerLabel(victimId)}，獲得 ${hp} 點生命值。`,
     ),
   ];
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-[375px] mx-0 max-h-[80vh] flex flex-col p-0">
+      <DialogContent className="max-w-[460px] mx-0 max-h-[80vh] flex flex-col p-0">
         <DialogHeader className="px-6 pt-6 pb-3 flex-shrink-0">
           <DialogTitle className="flex items-center gap-2 text-base">
             {result.success ? (
@@ -256,8 +250,8 @@ export const CombatResultModal = ({
                   <div className="bg-gray-50 dark:bg-gray-900/20 p-3 rounded border border-gray-200 dark:border-gray-700">
                     <div className="space-y-1">
                       {effectMessages.map((message, index) => (
-                        <p key={index} className="text-xs leading-relaxed">
-                          {message}
+                        <p key={index} className="break-words whitespace-pre-line border-b py-2 text-sm leading-6 last:border-0">
+                          {message.replace(/，/g, "，\n")}
                         </p>
                       ))}
                     </div>

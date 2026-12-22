@@ -149,7 +149,7 @@ export const AdminLogViewer = ({ mode }: { mode: "combat" | "trading" | "transfe
                       {formatCombatTime(log)}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed">{description}</p>
+                  <p className="mt-2 break-words whitespace-pre-line text-sm leading-relaxed">{description.replace(/，/g, "，\n")}</p>
                 </div>
               );
             }

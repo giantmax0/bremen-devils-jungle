@@ -217,14 +217,14 @@ export const AdminTraitAssignment = ({
         (candidate) => candidate.evolutionCards?.includes(selectedTrait),
       );
       if (owner) {
-        toast.error(`${label} 已分配給 ${owner.nickname}。`);
+        toast.error(`${label} 已分配給 ${owner.number} 號 ${owner.nickname}。`);
         return;
       }
 
       const discount = getBidDiscount(player, hpDeduction);
       const paidHp = hpDeduction - discount;
       const remainingHp = player.hp - paidHp;
-      const description = `第 ${currentRound} 回合，${player.nickname} 以 ${hpDeduction} 血得標「${label}」，實付 ${paidHp} 血${discount > 0 ? `（基因突變減免 ${discount} 血）` : ""}，剩餘 ${remainingHp} 血。`;
+      const description = `第 ${currentRound} 回合，${player.number} 號 ${player.nickname} 以 ${hpDeduction} 血得標「${label}」，實付 ${paidHp} 血${discount > 0 ? `（基因突變減免 ${discount} 血）` : ""}，剩餘 ${remainingHp} 血。`;
       const path = `${DB_PATH.PLAYERS}/${player.id}`;
 
       const awardId = `auction-${crypto.randomUUID()}`;
@@ -464,7 +464,7 @@ export const AdminTraitAssignment = ({
                             <Crown className="h-3 w-3" />
                             <span>
                               手下：
-                              {players[player.minionId]?.nickname || "未知玩家"}
+                              {players[player.minionId] ? `${players[player.minionId].number} 號 ${players[player.minionId].nickname}` : "未知玩家"}
                             </span>
                           </div>
                         )}
@@ -479,8 +479,7 @@ export const AdminTraitAssignment = ({
                             <Bug className="h-3 w-3" />
                             <span>
                               寄生目標：
-                              {players[player.parasiticTargetId]?.nickname ||
-                                "未知玩家"}
+                              {players[player.parasiticTargetId] ? `${players[player.parasiticTargetId].number} 號 ${players[player.parasiticTargetId].nickname}` : "未知玩家"}
                             </span>
                           </div>
                         )}

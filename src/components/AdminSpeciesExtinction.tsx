@@ -24,7 +24,7 @@ export function AdminSpeciesExtinction({ game, players }: {
 
   async function apply() {
     if (!caster || isApplying) return;
-    if (!window.confirm(`確定讓 ${caster.nickname} 發動物種消亡？所有元素編號 ${elementNumber} 的火、水、木玩家會失去 5 點生命值。每局只能使用一次。`)) return;
+    if (!window.confirm(`確定讓 ${caster.number} 號 ${caster.nickname} 發動物種消亡？所有元素編號 ${elementNumber} 的火、水、木玩家會失去 5 點生命值。每局只能使用一次。`)) return;
 
     setIsApplying(true);
     try {

@@ -1,3 +1,4 @@
+import { ElementGuide } from "@/components/ElementGuide";
 "use client";
 
 import { useState } from "react";
@@ -149,6 +150,9 @@ const Player = () => {
   // Check if we should show target selection
   const currentStageIndex = game?.stageIndex ?? 0;
   const currentStage = GAME_STAGES[currentStageIndex];
+  const protectedPlayers = Object.values(allPlayers ?? {})
+    .filter((p) => p.protected && !p.isDead)
+    .sort((a, b) => a.number - b.number);
   const isDiscussionStage = currentStage?.type === GAME_STAGE_TYPE.DISCUSSION;
   const isPreparationStage = currentStage?.type === GAME_STAGE_TYPE.PREPARATION;
   const hasParasitic = player.evolutionCards?.includes(
@@ -216,7 +220,21 @@ const Player = () => {
           </TabsContent>
           <TabsContent value="profile" className="space-y-4">
         {/* Player Card */}
+        {currentStage?.type === GAME_STAGE_TYPE.COMBAT && game?.status === GAME_STATUS.IN_PROGRESS && (
+          <section role="status" className="rounded-lg border border-sky-500/50 bg-sky-500/10 p-3">
+            <h3 className="font-semibold">保護區 · 不可攻擊</h3>
+            {!allPlayers ? "名單載入中…" : protectedPlayers.length === 0 ? "目前無人" :
+              protectedPlayers.map((p) => (
+                <p key={p.id} className="break-words py-1">
+                  <strong>{p.number} 號</strong> {p.nickname}{p.id === player.id && "（你）"}
+                </p>
+              ))}
+          </section>
+        )}
         <PlayerCard player={player} showDetailed={!isPreparationStage} />
+        {game?.status === GAME_STATUS.IN_PROGRESS && !isPreparationStage && allPlayers && (
+          <ElementGuide player={player} count={Object.keys(allPlayers).length} max={game.maxElementCount} />
+        )}
         {game && <PlayerTraitReminders game={game} player={player} />}
 
         {/* Trait Target Selection Section */}

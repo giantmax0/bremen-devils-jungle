@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle, XCircle, AlertCircle, Heart, Skull, Zap } from "lucide-react";
+import { CheckCircle, XCircle, AlertCircle, Heart, Skull, Swords, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { IPlayer } from "@/interfaces";
@@ -22,20 +22,6 @@ export function CombatReport({ result, before }: { result: CombatResult; before:
   const deaths = [attacker, target, ...(followUp ? [result.players[followUp.attackerId]] : [])]
     .filter(p => p?.isDead);
   const lines: string[] = [];
-  const healing: { victim: string; winner: string; defense: boolean; hp: number }[] = [];
-  function recordStrike(id: string, success: boolean) {
-    const extra = success ? traitsTriggered.find(e =>
-      e.trait === Trait.BLOODTHIRSTY && e.sourceId === id)?.damage ?? 0 : 0;
-    healing.push({
-      victim: success ? target.id : id,
-      winner: success ? id : target.id,
-      defense: !success,
-      hp: damageDealt + extra,
-    });
-    if (extra) lines.push(`${label(id)} 觸發嗜血，回血中包含額外的 ${extra} 點。`);
-  }
-  if (!result.interruptedBySpikes) recordStrike(attacker.id, result.success);
-  if (followUp && !followUp.interrupted) recordStrike(followUp.attackerId, followUp.success);
   for (const e of traitsTriggered) {
     const source = label(e.sourceId);
     const recipient = label(e.targetId);
@@ -62,38 +48,49 @@ export function CombatReport({ result, before }: { result: CombatResult; before:
   for (const e of traitsTriggered.filter(e => e.trait === Trait.DEADLY_POISON)) {
     lines.push(`${label(e.sourceId)} 觸發劇毒，${label(e.targetId)} 失去剩餘的 ${e.damage} 點生命值。`);
   }
-  const damage = damageSummary({
-    ...result,
-    traitsTriggered: traitsTriggered.filter(e => e.trait !== Trait.DEADLY_POISON),
-  });
+  const damage = damageSummary(result);
+  const roleOrder = (p: IPlayer) => p.id === attacker.id ? 0 : p.id === target.id ? 1 : 2;
+  const participants = [...before].sort((a, b) => roleOrder(a) - roleOrder(b) || a.number - b.number);
   const scavengers = traitsTriggered.filter(e => e.trait === Trait.SCAVENGER);
   return (
     <div className="space-y-4 break-words text-lg leading-relaxed">
-      <div className="divide-y rounded-lg border bg-muted/40 px-3">
-        {damage.map(({ id, total, parts }) => (
-          <div key={id} className="py-3">
-            {traitsTriggered.filter(e => e.targetId === id && e.trait === Trait.SHARP_SPIKES).map(e =>
-              <p key={e.trait}>{label(e.sourceId)} 觸發尖刺。</p>)}
-            <p className="text-base leading-7">
-              <strong>{label(id)}</strong> 受到 <strong className="whitespace-nowrap text-red-700 dark:text-red-300">{total} 點傷害</strong>
-              {healing.filter(h => h.victim === id).map(h => (
-                <span key={h.winner}>，<strong>{label(h.winner)}</strong>
-                  {h.defense ? " 防守成功，" : " "}回復 <strong className="whitespace-nowrap text-emerald-700 dark:text-emerald-300">{h.hp} 點血</strong>
-                </span>
-              ))}。
-            </p>
-            {(parts.length > 1 || total === 0) && <p className="mt-1 text-base leading-7 text-muted-foreground">
-              {parts.length > 1 && `${total} = `}{parts.join(" ＋ ")}
-            </p>}
-          </div>
-        ))}
-      </div>
+      {damage.map(({ id, spikes, interrupted, blocked, amount, extra, victim, winner, success }, index) => (
+        <div key={id} className="space-y-4">
+          {spikes && (
+            <section className="space-y-2">
+              <h3 className="flex items-center gap-2 font-semibold">
+                <Zap className="h-5 w-5 text-purple-500" />{index ? "追擊前效果" : "攻擊前效果"}
+              </h3>
+              <div className="rounded-lg border bg-muted/40 px-3 py-3 text-base leading-7">
+                <strong>{label(spikes.sourceId)}</strong> 觸發尖刺，<strong>{label(id)}</strong> 先受到{" "}
+                <strong className="whitespace-nowrap text-red-700 dark:text-red-300">{spikes.damage} 點傷害</strong>。
+                {interrupted && <p className="font-semibold">{index ? "追擊" : "攻擊"}中止，不再結算這次攻擊。</p>}
+              </div>
+            </section>
+          )}
+          {!interrupted && (
+            <section className="space-y-2">
+              <h3 className="flex items-center gap-2 font-semibold">
+                <Swords className="h-5 w-5" />{index ? "爪牙追擊結算" : "攻擊結算"}
+              </h3>
+              <div className="rounded-lg border bg-muted/40 px-3 py-3 text-base leading-7">
+                {blocked && <p><strong>{label(victim)}</strong> 發動斷尾，抵銷 {amount} 點傷害。</p>}
+                <p className="text-lg font-medium leading-8">
+                  <strong>{label(victim)}</strong> 受到 <strong className="whitespace-nowrap text-red-700 dark:text-red-300">{blocked ? 0 : amount} 點傷害</strong>，
+                  <strong>{label(winner)}</strong>{success ? " " : " 防守成功，"}回復 <strong className="whitespace-nowrap text-emerald-700 dark:text-emerald-300">{amount} 點血</strong>。
+                </p>
+                {extra > 0 && <p className="text-muted-foreground">{amount} = {damageDealt}（基本）＋ {extra}（嗜血）</p>}
+              </div>
+            </section>
+          )}
+        </div>
+      ))}
       {(lines.length > 0 || deaths.length > 0 || scavengers.length > 0) && (
-        <section className="space-y-2">
+        <section className="space-y-2 text-base leading-6">
           <h3 className="flex items-center gap-2 font-semibold">
             <Zap className="h-5 w-5 text-purple-500" />技能與擊殺效果
           </h3>
-          <div className="divide-y rounded-lg border bg-muted/30 px-4">
+          <div className="divide-y rounded-lg border bg-muted/30 px-4 text-[15px]">
             {lines.map((line, i) => <p key={i} className="whitespace-pre-line py-2">{line}</p>)}
             {deaths.map(p => (
               <p key={p.id} className="flex items-center gap-2 py-2 font-bold text-red-800 dark:text-red-300">
@@ -112,9 +109,10 @@ export function CombatReport({ result, before }: { result: CombatResult; before:
           <Heart className="h-5 w-5 text-red-500" />最終血量
           <span className="text-sm font-normal text-muted-foreground">主持人核對用</span>
         </h3>
-        {before.map(p => {
+        {participants.map(p => {
           const { hp, isDead } = result.players[p.id];
           const delta = hp - p.hp;
+          const history = result.hpHistory?.[p.id];
           const roles = [
             p.id === attacker.id && "攻擊者",
             p.id === target.id && "防守者",
@@ -133,7 +131,7 @@ export function CombatReport({ result, before }: { result: CombatResult; before:
                 <strong>{label(p.id)}</strong>
               </div>
               <div className="ml-auto text-right tabular-nums">
-                <p className="text-base">{p.hp} → {hp}</p>
+                <p className="text-base">{(history && history.length > 1 ? history : [p.hp, hp]).join(" → ")}</p>
                 <strong className="flex items-center justify-end gap-1">
                   {isDead && <><Skull className="h-4 w-4" /><span className="mr-1">死亡</span></>}
                   {delta > 0 ? "+" : delta === 0 ? "±" : ""}{delta} HP

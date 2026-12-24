@@ -125,6 +125,7 @@ export const applyScavengerDeaths = (
   players: Record<string, IPlayer>,
   deaths: readonly string[],
   traitsTriggered: ITraitEffectLog[] = [],
+  recordHp?: (player: IPlayer) => void,
 ) => {
   for (const player of Object.values(players)) {
     if (player.isDead || player.hp <= 0 ||
@@ -132,6 +133,7 @@ export const applyScavengerDeaths = (
 
     for (const deadId of new Set(deaths)) {
       player.hp += SCAVENGER_HP_PER_DEATH;
+      recordHp?.(player);
       traitsTriggered.push({
         trait: EVOLUTION_TRAITS.SCAVENGER,
         sourceId: player.id,
@@ -210,6 +212,7 @@ export const processCombatPhase = (
   traitsTriggered: ITraitEffectLog[];
   killRewards: KillReward[];
   followUp?: IBattleOutcome;
+  hpHistory?: Record<string, number[]>;
 } => {
   const killRewards: KillReward[] = [];
   const previouslyAlive = new Set(
@@ -260,6 +263,14 @@ export const processCombatPhase = (
     };
   }
 
+  // Host-only history. Capture actual HP after each operation, including capped damage.
+  const hpHistory: Record<string, number[]> = {};
+  function recordHp(player: IPlayer) {
+    const values = hpHistory[player.id] ??= [];
+    if (values[values.length - 1] !== player.hp) values.push(player.hp);
+  }
+  const checkpoint = () => Object.values(allPlayers).forEach(recordHp);
+  checkpoint();
   // Main combat resolution.
   const result = resolveDirectCombat(
     attacker,
@@ -269,6 +280,7 @@ export const processCombatPhase = (
     allPlayers,
     game,
     killRewards,
+    checkpoint,
   );
 
   const minion = result.attacker.evolutionCards?.includes(EVOLUTION_TRAITS.LION_KING)
@@ -280,7 +292,7 @@ export const processCombatPhase = (
       !result.attacker.isDead && !result.target.isDead && !result.target.protected) {
     const followUp = resolveDirectCombat(
       minion, result.target, game.maxElementCount, game.damage,
-      allPlayers, game, killRewards, result.attacker,
+      allPlayers, game, killRewards, checkpoint, result.attacker,
     );
     followUpOutcome = {
       attackerId: minion.id,
@@ -318,13 +330,15 @@ export const processCombatPhase = (
   allPlayers[attacker.id] = result.attacker;
   allPlayers[target.id] = result.target;
   const deaths = [...previouslyAlive].filter((id) => allPlayers[id].isDead);
-  applyScavengerDeaths(allPlayers, deaths, result.traitsTriggered);
+  checkpoint();
+  applyScavengerDeaths(allPlayers, deaths, result.traitsTriggered, recordHp);
 
   return {
     ...result,
     players: allPlayers,
     killRewards,
     followUp: followUpOutcome,
+    hpHistory,
   };
 };
 
@@ -336,6 +350,7 @@ const resolveDirectCombat = (
   allPlayers: { [key: string]: IPlayer },
   game: IGame,
   killRewards: KillReward[],
+  checkpoint: () => void,
   lionKing?: IPlayer,
 ) => {
   const isMinionCombat = !!lionKing;
@@ -349,6 +364,7 @@ const resolveDirectCombat = (
   const traitsTriggered: ITraitEffectLog[] = [];
 
   triggerSharpSpikesTrait(updatedAttacker, updatedTarget);
+  checkpoint();
   const spikesDamage = attacker.hp - updatedAttacker.hp;
   if (spikesDamage > 0) {
     traitsTriggered.push({
@@ -415,6 +431,7 @@ const resolveDirectCombat = (
       updateDeathStatus(updatedTarget);
     }
 
+    checkpoint();
     applyAfterCombatEffects(
       updatedAttacker,
       updatedTarget,
@@ -422,6 +439,7 @@ const resolveDirectCombat = (
       traitsTriggered,
       tailBlocksDamage,
       () => {
+        checkpoint();
         // A surviving minion's shared reward excludes the portion paid to the Lion King.
         const transfer = isMinionCombat && !isDeadlyPoisonTriggered(updatedTarget)
           ? Math.min(LION_KING_HEAL_AMOUNT, updatedAttacker.hp)
@@ -432,8 +450,10 @@ const resolveDirectCombat = (
           updatedAttacker.hp - hpBeforeReward - transfer,
           traitsTriggered,
         );
+        checkpoint();
         if (updatedTarget.isDead) {
           awardKill(lionKing ?? updatedAttacker, updatedTarget.id, killRewards);
+          checkpoint();
         }
       },
     );
@@ -453,6 +473,7 @@ const resolveDirectCombat = (
     );
   }
 
+  checkpoint();
   return {
     success,
     attacker: updatedAttacker,

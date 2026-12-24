@@ -22,19 +22,20 @@ export function CombatReport({ result, before }: { result: CombatResult; before:
   const deaths = [attacker, target, ...(followUp ? [result.players[followUp.attackerId]] : [])]
     .filter(p => p?.isDead);
   const lines: string[] = [];
-  const heal = (id: string, base: number, reason: string) => {
-    const bonus = traitsTriggered.find(e => e.trait === Trait.BLOODTHIRSTY && e.sourceId === id);
-    const extra = bonus && id !== target.id ? bonus.damage : 0;
-    lines.push(extra
-      ? `${label(id)} 觸發嗜血，共回復 ${base + extra} 點。\n${base}（${reason}成功）＋ ${extra}（嗜血）`
-      : `${label(id)} ${reason}成功，回復 ${base} 點生命值。`);
-  };
-  if (!result.interruptedBySpikes) {
-    if (result.success) heal(attacker.id, damageDealt, "攻擊");
+  const healing: { victim: string; winner: string; defense: boolean; hp: number }[] = [];
+  function recordStrike(id: string, success: boolean) {
+    const extra = success ? traitsTriggered.find(e =>
+      e.trait === Trait.BLOODTHIRSTY && e.sourceId === id)?.damage ?? 0 : 0;
+    healing.push({
+      victim: success ? target.id : id,
+      winner: success ? id : target.id,
+      defense: !success,
+      hp: damageDealt + extra,
+    });
+    if (extra) lines.push(`${label(id)} 觸發嗜血，回血中包含額外的 ${extra} 點。`);
   }
-  if (followUp && !followUp.interrupted) {
-    if (followUp.success) heal(followUp.attackerId, damageDealt, "追擊");
-  }
+  if (!result.interruptedBySpikes) recordStrike(attacker.id, result.success);
+  if (followUp && !followUp.interrupted) recordStrike(followUp.attackerId, followUp.success);
   for (const e of traitsTriggered) {
     const source = label(e.sourceId);
     const recipient = label(e.targetId);
@@ -68,12 +69,19 @@ export function CombatReport({ result, before }: { result: CombatResult; before:
   const scavengers = traitsTriggered.filter(e => e.trait === Trait.SCAVENGER);
   return (
     <div className="space-y-4 break-words text-lg leading-relaxed">
-      <div className="divide-y rounded-lg border bg-muted/40 px-4">
+      <div className="divide-y rounded-lg border bg-muted/40 px-3">
         {damage.map(({ id, total, parts }) => (
           <div key={id} className="py-3">
             {traitsTriggered.filter(e => e.targetId === id && e.trait === Trait.SHARP_SPIKES).map(e =>
               <p key={e.trait}>{label(e.sourceId)} 觸發尖刺。</p>)}
-            <p><strong>{label(id)}</strong> 受到 <strong className="text-red-700 dark:text-red-300">{total} 點傷害</strong>。</p>
+            <p className="text-base leading-7">
+              <strong>{label(id)}</strong> 受到 <strong className="whitespace-nowrap text-red-700 dark:text-red-300">{total} 點傷害</strong>
+              {healing.filter(h => h.victim === id).map(h => (
+                <span key={h.winner}>，<strong>{label(h.winner)}</strong>
+                  {h.defense ? " 防守成功，" : " "}回復 <strong className="whitespace-nowrap text-emerald-700 dark:text-emerald-300">{h.hp} 點血</strong>
+                </span>
+              ))}。
+            </p>
             {(parts.length > 1 || total === 0) && <p className="mt-1 text-base leading-7 text-muted-foreground">
               {parts.length > 1 && `${total} = `}{parts.join(" ＋ ")}
             </p>}
@@ -158,11 +166,6 @@ export function StrikeResults({ result }: { result: CombatResult }) {
           {player.number} 號 {player.nickname}
           {success !== undefined && <> → {target.number} 號 {target.nickname}</>}
         </span>
-        {success === false && !interrupted && (
-          <span className="block text-base font-semibold leading-6 text-emerald-700 dark:text-emerald-300">
-            {target.number} 號 {target.nickname} 防守成功，回復 {result.damageDealt} 點生命值。
-          </span>
-        )}
       </span>
     );
   }
@@ -179,7 +182,7 @@ export function CombatResultModal({ isOpen, onClose, result }: CombatResultModal
   return (
     <Dialog open={isOpen}>
       <DialogContent
-        className="flex max-h-[92dvh] w-[94vw] max-w-xl flex-col gap-0 overflow-hidden rounded-xl p-0 [&>button]:hidden"
+        className="flex max-h-[92dvh] w-[97vw] max-w-xl flex-col gap-0 overflow-hidden rounded-xl p-0 [&>button]:hidden"
         onPointerDownOutside={event => event.preventDefault()}
         onEscapeKeyDown={event => event.preventDefault()}
         onOpenAutoFocus={event => {
@@ -193,7 +196,7 @@ export function CombatResultModal({ isOpen, onClose, result }: CombatResultModal
           <DialogTitle><StrikeResults result={result} /></DialogTitle>
           <DialogDescription className="sr-only">下方依序列出傷害、技能效果與死亡結果。</DialogDescription>
         </header>
-        <div data-report tabIndex={0} className="min-h-0 focus:outline-none overflow-y-auto overscroll-contain px-5 py-4">
+        <div data-report tabIndex={0} className="min-h-0 focus:outline-none overflow-y-auto overscroll-contain px-4 py-4">
           <CombatReport result={result} before={result.before} />
         </div>
         <footer className="shrink-0 border-t p-3">

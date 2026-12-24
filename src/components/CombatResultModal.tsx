@@ -54,7 +54,7 @@ export function CombatReport({ result, before }: { result: CombatResult; before:
   const scavengers = traitsTriggered.filter(e => e.trait === Trait.SCAVENGER);
   return (
     <div className="space-y-4 break-words text-lg leading-relaxed">
-      {damage.map(({ id, spikes, interrupted, blocked, amount, extra, victim, winner, success }, index) => (
+      {damage.map(({ id, spikes, interrupted, blocked, amount, tribute, extra, victim, winner, success }, index) => (
         <div key={id} className="space-y-4">
           {spikes && (
             <section className="space-y-2">
@@ -77,8 +77,13 @@ export function CombatReport({ result, before }: { result: CombatResult; before:
                 {blocked && <p><strong>{label(victim)}</strong> 發動斷尾，抵銷 {amount} 點傷害。</p>}
                 <p className="text-lg font-medium leading-8">
                   <strong>{label(victim)}</strong> 受到 <strong className="whitespace-nowrap text-red-700 dark:text-red-300">{blocked ? 0 : amount} 點傷害</strong>，
-                  <strong>{label(winner)}</strong>{success ? " " : " 防守成功，"}回復 <strong className="whitespace-nowrap text-emerald-700 dark:text-emerald-300">{amount} 點血</strong>。
+                  <strong>{label(winner)}</strong>{success ? " " : " 防守成功，"}{tribute ? "實際回復" : "回復"} <strong className="whitespace-nowrap text-emerald-700 dark:text-emerald-300">{amount - tribute} 點血</strong>。
                 </p>
+                {tribute > 0 && (
+                  <p className="text-sm leading-6 text-muted-foreground">
+                    {amount} ＝ 自留 {amount - tribute} ＋ 奉獻 {tribute}
+                  </p>
+                )}
                 {extra > 0 && <p className="text-muted-foreground">{amount} = {damageDealt}（基本）＋ {extra}（嗜血）</p>}
               </div>
             </section>
@@ -113,6 +118,7 @@ export function CombatReport({ result, before }: { result: CombatResult; before:
           const { hp, isDead } = result.players[p.id];
           const delta = hp - p.hp;
           const history = result.hpHistory?.[p.id];
+          const steps = history && history.length > 1 ? history : [{ hp: p.hp, reason: "起始" }, { hp, reason: delta === 0 ? "不變" : "結算" }];
           const roles = [
             p.id === attacker.id && "攻擊者",
             p.id === target.id && "防守者",
@@ -125,17 +131,35 @@ export function CombatReport({ result, before }: { result: CombatResult; before:
             delta < 0 ? "bg-red-50 border-red-200 text-red-900 dark:bg-red-950 dark:text-red-100" :
             "bg-gray-100 border-gray-200 text-gray-800 dark:bg-gray-800 dark:text-gray-100";
           return (
-            <div key={p.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 ${tone}`}>
-              <div className="min-w-0">
-                <p className="text-sm font-medium">{roles.join(" · ")}</p>
-                <strong>{label(p.id)}</strong>
-              </div>
-              <div className="ml-auto text-right tabular-nums">
-                <p className="text-base">{(history && history.length > 1 ? history : [p.hp, hp]).join(" → ")}</p>
-                <strong className="flex items-center justify-end gap-1">
+            <div key={p.id} className={`space-y-1 rounded-lg border px-3 py-2 ${tone}`}>
+              <p className="text-sm font-medium">{roles.join(" · ")}</p>
+              <div className="flex items-center justify-between gap-2">
+                <strong className="min-w-0">{label(p.id)}</strong>
+                <strong className="flex shrink-0 items-center gap-1 tabular-nums">
                   {isDead && <><Skull className="h-4 w-4" /><span className="mr-1">死亡</span></>}
                   {delta > 0 ? "+" : delta === 0 ? "±" : ""}{delta} HP
                 </strong>
+              </div>
+              <div className="pt-1 tabular-nums">
+                <div className="flex flex-wrap items-end justify-end gap-x-1 gap-y-2 text-base leading-5 max-[480px]:gap-x-0.5 max-[480px]:text-sm">
+                  <span>{steps[0].hp}</span>
+                  {steps.slice(1).map(({ hp: value, reason }, i) => {
+                    const change = value - steps[i].hp;
+                    return (
+                      <span key={i} className="inline-flex items-end gap-1 max-[480px]:gap-0.5">
+                        <span className="flex flex-col items-center">
+                          <span className="whitespace-nowrap text-xs font-semibold">
+                            {reason === "主攻" ? "攻擊" : reason}({change > 0 ? "+" : change === 0 ? "±" : ""}{change})
+                          </span>
+                          <svg aria-hidden="true" className="h-5 w-14 max-[480px]:w-12" viewBox="0 0 56 20" fill="none">
+                            <path d="M2 10H54M49 5L54 10L49 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </span>
+                        {value}
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           );

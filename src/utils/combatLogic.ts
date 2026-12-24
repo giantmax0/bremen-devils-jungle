@@ -196,6 +196,9 @@ const applyAfterCombatEffects = (
   if (success && !updatedAttacker.isDead) triggerHibernationTrait(updatedAttacker, traitsTriggered);
 };
 
+type HpStep = { hp: number; reason: string };
+type HpHistory = Record<string, HpStep[]>;
+
 export const processCombatPhase = (
   attacker: IPlayer,
   target: IPlayer,
@@ -212,7 +215,7 @@ export const processCombatPhase = (
   traitsTriggered: ITraitEffectLog[];
   killRewards: KillReward[];
   followUp?: IBattleOutcome;
-  hpHistory?: Record<string, number[]>;
+  hpHistory?: HpHistory;
 } => {
   const killRewards: KillReward[] = [];
   const previouslyAlive = new Set(
@@ -264,13 +267,13 @@ export const processCombatPhase = (
   }
 
   // Host-only history. Capture actual HP after each operation, including capped damage.
-  const hpHistory: Record<string, number[]> = {};
-  function recordHp(player: IPlayer) {
+  const hpHistory: HpHistory = {};
+  function recordHp(player: IPlayer, reason: string) {
     const values = hpHistory[player.id] ??= [];
-    if (values[values.length - 1] !== player.hp) values.push(player.hp);
+    if (values[values.length - 1]?.hp !== player.hp) values.push({ hp: player.hp, reason });
   }
-  const checkpoint = () => Object.values(allPlayers).forEach(recordHp);
-  checkpoint();
+  const checkpoint = (reason: string) => Object.values(allPlayers).forEach(p => recordHp(p, reason));
+  checkpoint("起始");
   // Main combat resolution.
   const result = resolveDirectCombat(
     attacker,
@@ -330,8 +333,8 @@ export const processCombatPhase = (
   allPlayers[attacker.id] = result.attacker;
   allPlayers[target.id] = result.target;
   const deaths = [...previouslyAlive].filter((id) => allPlayers[id].isDead);
-  checkpoint();
-  applyScavengerDeaths(allPlayers, deaths, result.traitsTriggered, recordHp);
+  checkpoint("奉獻");
+  applyScavengerDeaths(allPlayers, deaths, result.traitsTriggered, p => recordHp(p, "食腐"));
 
   return {
     ...result,
@@ -350,7 +353,7 @@ const resolveDirectCombat = (
   allPlayers: { [key: string]: IPlayer },
   game: IGame,
   killRewards: KillReward[],
-  checkpoint: () => void,
+  checkpoint: (reason: string) => void,
   lionKing?: IPlayer,
 ) => {
   const isMinionCombat = !!lionKing;
@@ -364,7 +367,7 @@ const resolveDirectCombat = (
   const traitsTriggered: ITraitEffectLog[] = [];
 
   triggerSharpSpikesTrait(updatedAttacker, updatedTarget);
-  checkpoint();
+  checkpoint("尖刺");
   const spikesDamage = attacker.hp - updatedAttacker.hp;
   if (spikesDamage > 0) {
     traitsTriggered.push({
@@ -431,7 +434,7 @@ const resolveDirectCombat = (
       updateDeathStatus(updatedTarget);
     }
 
-    checkpoint();
+    checkpoint(isMinionCombat ? "追擊" : "主攻");
     applyAfterCombatEffects(
       updatedAttacker,
       updatedTarget,
@@ -439,7 +442,7 @@ const resolveDirectCombat = (
       traitsTriggered,
       tailBlocksDamage,
       () => {
-        checkpoint();
+        checkpoint("嗜血");
         // A surviving minion's shared reward excludes the portion paid to the Lion King.
         const transfer = isMinionCombat && !isDeadlyPoisonTriggered(updatedTarget)
           ? Math.min(LION_KING_HEAL_AMOUNT, updatedAttacker.hp)
@@ -450,10 +453,10 @@ const resolveDirectCombat = (
           updatedAttacker.hp - hpBeforeReward - transfer,
           traitsTriggered,
         );
-        checkpoint();
+        checkpoint("寄生");
         if (updatedTarget.isDead) {
           awardKill(lionKing ?? updatedAttacker, updatedTarget.id, killRewards);
-          checkpoint();
+          checkpoint("擊殺");
         }
       },
     );
@@ -464,6 +467,7 @@ const resolveDirectCombat = (
     updateDeathStatus(updatedAttacker);
 
     updatedTarget.hp += damage;
+    checkpoint("防守");
 
     applyAfterCombatEffects(
       updatedAttacker,
@@ -473,7 +477,7 @@ const resolveDirectCombat = (
     );
   }
 
-  checkpoint();
+  checkpoint("劇毒");
   return {
     success,
     attacker: updatedAttacker,

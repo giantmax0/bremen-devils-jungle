@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import clsx from "clsx";
 import { toast } from "sonner";
-import { applyScavengerDeaths, processCombatPhase, type KillReward } from "@/utils/combatLogic";
+import { applyScavengerDeaths, processCombatPhase } from "@/utils/combatLogic";
 import { getStartingHp } from "@/utils/game";
 import { COMBAT_CHANGED, handlePlayerAttack, resetCombatState } from "@/services/combatServices";
 import type { IGame } from "@/interfaces";
@@ -22,6 +22,7 @@ import {
   SkipForward,
   Skull,
 } from "lucide-react";
+import type { CombatResult } from "@/utils/damageSummary";
 import { CombatResultModal } from "@/components/CombatResultModal";
 import { TailRegrowthModal } from "@/components/TailRegrowthModal";
 import { EVOLUTION_TRAITS } from "@/constants";
@@ -32,15 +33,6 @@ interface AdminCombatSelectorProps {
   allPlayers: { [key: string]: IPlayer };
 }
 
-interface CombatResult {
-  success: boolean;
-  reason: string;
-  attacker: IPlayer;
-  target: IPlayer;
-  damageDealt: number;
-  traitsTriggered: any[];
-  killRewards: KillReward[];
-}
 
 interface TailRegrowthDecisions {
   main?: boolean;

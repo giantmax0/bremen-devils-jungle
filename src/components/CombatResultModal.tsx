@@ -19,22 +19,11 @@ import {
   Skull,
   Zap,
 } from "lucide-react";
-import type { IPlayer, ITraitEffectLog } from "@/interfaces";
+import type { IPlayer } from "@/interfaces";
 import { getTraitLabel } from "@/utils/labelHelper";
 import { EVOLUTION_TRAITS } from "@/constants";
-import type { KillReward } from "@/utils/combatLogic";
+import { damageSummary, type CombatResult } from "@/utils/damageSummary";
 
-interface CombatResult {
-  success: boolean;
-  reason: string;
-  attacker: IPlayer;
-  target: IPlayer;
-  damageDealt: number;
-  interruptedBySpikes?: boolean;
-  killRewards: KillReward[];
-  traitsTriggered: ITraitEffectLog[];
-  players?: { [key: string]: IPlayer };
-}
 
 interface CombatResultModalProps {
   isOpen: boolean;
@@ -59,15 +48,9 @@ export const CombatResultModal = ({
   const targetHpChange = result.target.hp - originalTarget.hp;
 
   const playerLabel = (id: string) => {
-    const p = allPlayers?.[id];
+    const p = result.players[id] ?? allPlayers?.[id];
     return p ? `${p.number} 號 ${p.nickname}` : "未知玩家";
   };
-
-  const wasBlockedByTail = (attackerId: string, targetId: string) =>
-    result.traitsTriggered.some(
-      (effect) => effect.trait === EVOLUTION_TRAITS.TAIL_REGROWTH &&
-        effect.sourceId === attackerId && effect.targetId === targetId,
-    );
 
   const traitMessages = result.traitsTriggered.map((effect) => {
     const source = playerLabel(effect.sourceId);
@@ -146,12 +129,20 @@ export const CombatResultModal = ({
                   {originalTarget.number} {originalTarget.nickname}
                 </span>
               </div>
-              <div className="text-center text-sm font-semibold">
-                {wasBlockedByTail(originalAttacker.id, originalTarget.id)
-                  ? "斷尾抵銷本次攻擊傷害"
-                  : result.success
-                    ? `造成 ${result.damageDealt} 點傷害`
-                    : `失去 ${result.damageDealt} 點血量`}
+              <div className="divide-y text-sm">
+                {damageSummary(result).map(({ id, total, parts }) => (
+                  <div key={id} className="break-words py-2">
+                    <div className="font-semibold">{playerLabel(id)} · 受到 {total} 點傷害</div>
+                    <div className="mt-1 leading-6 text-muted-foreground">
+                      {parts.length > 1 && `${total} = `}{parts.join(" + ")}
+                    </div>
+                  </div>
+                ))}
+                {result.followUp?.interrupted && <p className="py-2">獅子王爪牙因尖刺死亡，追擊中止。</p>}
+                {result.traitsTriggered.filter(e => e.trait === EVOLUTION_TRAITS.LION_KING && e.note === "tribute")
+                  .map(e => <p key={e.sourceId} className="py-2">
+                    爪牙 {playerLabel(e.targetId)} 奉獻 {Math.abs(e.damage)} 點血量給獅子王 {playerLabel(e.sourceId)}
+                  </p>)}
               </div>
             </div>
 

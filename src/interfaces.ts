@@ -29,6 +29,7 @@ export interface IPlayer {
   isDead: boolean;
   attackCards: { [playerNumber: number]: number };
   evolutionCards: EVOLUTION_TRAITS[];
+  targetResets?: Partial<Record<"minionId" | "parasiticTargetId", { stageIndex: number; token: string }>>;
   minionId?: string; // for LION_KING
   parasiticTargetId?: string; // for PARASITIC
   hasUsedTailRegrowth?: boolean; // for TAIL_REGROWTH

@@ -43,6 +43,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const Admin = () => {
   const [activeTab, setActiveTab] = useState("stage");
+  const [combatKey, setCombatKey] = useState(0);
   const [isCreating, setIsCreating] = useState(false);
   const [isAddingDummy, setIsAddingDummy] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
@@ -71,6 +72,7 @@ const Admin = () => {
   const isCombatStage = currentStage.type === GAME_STAGE_TYPE.COMBAT;
 
   async function handleCreateGame() {
+    if (game?.status === GAME_STATUS.ENDED && !window.confirm("建立新遊戲會移除本局名單、重連連結與紀錄。確定繼續？")) return;
     setIsCreating(true);
     try {
       await createGame();
@@ -116,7 +118,7 @@ const Admin = () => {
               管理員控制台
             </h1>
             <div className="ml-auto">
-              <AdminMenu />
+              <AdminMenu game={game} count={playerCount} onCombatReset={() => setCombatKey(k => k + 1)} />
             </div>
           </div>
 
@@ -195,7 +197,7 @@ const Admin = () => {
           >
             {players && game.status === GAME_STATUS.IN_PROGRESS &&
               (isCombatStage || currentStage.type === GAME_STAGE_TYPE.DISCUSSION) && (
-                <TargetAnnouncements key={game.createdAt} players={players}
+                <TargetAnnouncements stageIndex={currentStageIndex} key={game.createdAt} players={players}
                   extinction={extinction} gameId={String(game.createdAt)} combat={isCombatStage} />
               )}
             {/* Sticky Tab Bar for Mobile */}
@@ -259,6 +261,7 @@ const Admin = () => {
                   <CardContent className="pt-0">
                     {players && game && (
                       <AdminCombatSelector
+                        key={combatKey}
                         players={Object.values(players)}
                         game={game}
                         allPlayers={players}

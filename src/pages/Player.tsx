@@ -155,15 +155,18 @@ const Player = () => {
     .sort((a, b) => a.number - b.number);
   const isDiscussionStage = currentStage?.type === GAME_STAGE_TYPE.DISCUSSION;
   const isPreparationStage = currentStage?.type === GAME_STAGE_TYPE.PREPARATION;
-  const hasParasitic = player.evolutionCards?.includes(
+  const canReselect = (field: "minionId" | "parasiticTargetId") =>
+    currentStage?.type === GAME_STAGE_TYPE.COMBAT &&
+    player.targetResets?.[field]?.stageIndex === currentStageIndex;
+  const hasParasitic = (isDiscussionStage || canReselect("parasiticTargetId")) && player.evolutionCards?.includes(
     EVOLUTION_TRAITS.PARASITIC,
   );
-  const hasLionKing = player.evolutionCards?.includes(
+  const hasLionKing = (isDiscussionStage || canReselect("minionId")) && player.evolutionCards?.includes(
     EVOLUTION_TRAITS.LION_KING,
   );
   const shouldShowTraitSelection =
     game?.status === GAME_STATUS.IN_PROGRESS && !player.isDead &&
-    isDiscussionStage && (hasParasitic || hasLionKing);
+    (hasParasitic || hasLionKing);
 
   // Get other players (exclude self and dead players)
   const otherPlayers = allPlayers
@@ -245,6 +248,12 @@ const Player = () => {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              {((hasParasitic && player.targetResets?.parasiticTargetId && !player.parasiticTargetId) ||
+                (hasLionKing && player.targetResets?.minionId && !player.minionId)) && (
+                <p role="status" className="rounded-md bg-amber-50 p-3 text-sm font-medium text-amber-900">
+                  主持人已取消原本的選擇，請重新選擇並確認。
+                </p>
+              )}
               {/* Trait Selection Buttons */}
               <div className="space-y-3">
                 {hasParasitic && (
@@ -337,7 +346,7 @@ const Player = () => {
               </div>
 
               {/* Target Selection Modal */}
-              {activeTraitSelection && (
+              {activeTraitSelection && (activeTraitSelection === EVOLUTION_TRAITS.PARASITIC ? hasParasitic : hasLionKing) && (
                 <div className="border rounded-lg p-4 bg-muted/30">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">

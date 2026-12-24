@@ -7,7 +7,7 @@ import {
   PLAYER_TYPE,
 } from "../constants";
 
-import { ref, update } from "firebase/database";
+import { get, ref, update } from "firebase/database";
 import { database } from "../firebaseConfig";
 import { useData } from "../services/firebaseHelpers";
 
@@ -36,8 +36,14 @@ export const createGame = () =>
     },
   });
 
-export const resetGame = () =>
-  update(ref(database), { ...clearedGameData, [DB_PATH.GAME]: null });
+export const resetGame = async (expected: IGame) => {
+  const current = (await get(ref(database, DB_PATH.GAME))).val() as IGame | null;
+  if (!current || current.createdAt !== expected.createdAt || current.status !== expected.status ||
+      current.stageIndex !== expected.stageIndex || current.combatRevision !== expected.combatRevision) {
+    throw new Error("遊戲狀態已改變，請重新核對。");
+  }
+  await update(ref(database), { ...clearedGameData, [DB_PATH.GAME]: null });
+};
 
 export const getStartingHp = (playerCount: number) => {
   if (playerCount === 10 || playerCount === 11) return 20;

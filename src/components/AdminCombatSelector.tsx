@@ -7,8 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import clsx from "clsx";
 import { toast } from "sonner";
 import { applyScavengerDeaths, processCombatPhase } from "@/utils/combatLogic";
-import { getStartingHp } from "@/utils/game";
-import { COMBAT_CHANGED, handlePlayerAttack, resetCombatState } from "@/services/combatServices";
+import { COMBAT_CHANGED, handlePlayerAttack } from "@/services/combatServices";
 import type { IGame } from "@/interfaces";
 import { DB_PATH, GAME_STAGE_TYPE, GAME_STAGES } from "@/constants";
 import { getTraitLabel, getPlayerElementLabel } from "@/utils/labelHelper";
@@ -17,7 +16,6 @@ import { increment } from "firebase/database";
 import {
   Swords,
   RotateCcw,
-  RefreshCw,
   Heart,
   SkipForward,
   Skull,
@@ -45,7 +43,6 @@ export const AdminCombatSelector = ({
 }: AdminCombatSelectorProps) => {
   const [attacker, setAttacker] = useState<IPlayer | null>(null);
   const [target, setTarget] = useState<IPlayer | null>(null);
-  const [isResetting, setIsResetting] = useState(false);
   const [isPassing, setIsPassing] = useState(false);
   const [isAttacking, setIsAttacking] = useState(false);
 
@@ -324,25 +321,6 @@ export const AdminCombatSelector = ({
     }
   };
 
-  const handleResetAllCombatState = async () => {
-    const playerCount = Object.keys(allPlayers).length;
-    const hp = getStartingHp(playerCount);
-    if (!window.confirm(`確定將所有玩家重置為 ${hp} 血？已死亡玩家會復活，戰鬥狀態會清除。此次重置會記入戰鬥日誌。`)) return;
-    setIsResetting(true);
-
-    try {
-      await resetCombatState(game, playerCount);
-      toast.success(`已重置所有玩家的血量與戰鬥狀態`);
-      handleReset();
-    } catch (error) {
-      toast.error(error instanceof Error && error.message === COMBAT_CHANGED
-        ? "戰鬥狀態已更新，請確認目前狀態後再重置。"
-        : "重置戰鬥狀態失敗");
-      console.error("Error resetting combat state:", error);
-    } finally {
-      setIsResetting(false);
-    }
-  };
 
   return (
     <>
@@ -556,7 +534,7 @@ export const AdminCombatSelector = ({
                   size="sm"
                   className="ml-auto shrink-0"
                   onClick={() => setTarget(null)}
-                  disabled={isAttacking || isPassing || isResetting}
+                  disabled={isAttacking || isPassing}
                 >
                   改選目標
                 </Button>
@@ -597,7 +575,7 @@ export const AdminCombatSelector = ({
                 type="button"
                 variant="outline"
                 onClick={handleReset}
-                disabled={isAttacking || isPassing || isResetting}
+                disabled={isAttacking || isPassing}
                 className="flex-1 sm:flex-none min-h-[44px] text-sm bg-transparent"
                 size="lg"
               >
@@ -606,26 +584,6 @@ export const AdminCombatSelector = ({
               </Button>
             )}
           </div>
-
-          <Button
-            variant="destructive"
-            onClick={handleResetAllCombatState}
-            disabled={isResetting || isAttacking}
-            className="w-full min-h-[44px] text-sm"
-            size="lg"
-          >
-            {isResetting ? (
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 border-2 border-white dark:border-gray-300 border-t-transparent rounded-full animate-spin" />
-                <span>重置中...</span>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <RefreshCw className="h-4 w-4" />
-                <span>重置血量與戰鬥狀態</span>
-              </div>
-            )}
-          </Button>
         </div>
       </div>
 

@@ -74,6 +74,7 @@ export const AdminStageController = () => {
   };
 
   const handleResetStage = async () => {
+    if (!window.confirm("確定回到第一階段？離開戰鬥時會清除本階段戰鬥狀態。")) return;
     if (game) {
       await changeStage(0);
     }
@@ -207,6 +208,7 @@ export const AdminStageController = () => {
         <Button
           variant="outline"
           onClick={handleResetStage}
+          disabled={isFirstStage || game?.status === GAME_STATUS.ENDED}
           className="min-h-[44px] text-sm"
           size="lg"
         >

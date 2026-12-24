@@ -164,8 +164,6 @@ const Player = () => {
   const shouldShowTraitSelection =
     game?.status === GAME_STATUS.IN_PROGRESS && !player.isDead &&
     isDiscussionStage && (hasParasitic || hasLionKing);
-  const showParasiteWarning =
-    activeTraitSelection === EVOLUTION_TRAITS.PARASITIC && !!selectedTargetId;
 
   // Get other players (exclude self and dead players)
   const otherPlayers = allPlayers
@@ -317,14 +315,14 @@ const Player = () => {
                             {getTraitLabel(EVOLUTION_TRAITS.LION_KING)}
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            {lionKingTarget ? "已選擇手下" : "點擊選擇手下"}
+                            {lionKingTarget ? "已選擇爪牙" : "點擊選擇爪牙"}
                           </div>
                         </div>
                       </div>
                       <div className="text-right">
                         {lionKingTarget ? (
                           <div className="text-sm font-medium text-yellow-700 dark:text-yellow-300">
-                            手下: {lionKingTarget.number}{" "}
+                            爪牙: {lionKingTarget.number}{" "}
                             {lionKingTarget.nickname}
                           </div>
                         ) : (
@@ -400,10 +398,10 @@ const Player = () => {
                         </div>
                       </ScrollArea>
 
-                      {showParasiteWarning && (
-                        <p id="parasite-target-warning" role="status"
+                      {selectedTargetId && (
+                        <p id="trait-target-warning" role="status"
                           className="rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-                          確認後無法更換寄生對象。
+                          {activeTraitSelection === EVOLUTION_TRAITS.LION_KING ? "確認後無法更換爪牙。" : "確認後無法更換寄生對象。"}
                         </p>
                       )}
 
@@ -411,7 +409,7 @@ const Player = () => {
                       <div className="flex gap-2 pt-2">
                         <Button
                           onClick={handleConfirm}
-                          aria-describedby={showParasiteWarning ? "parasite-target-warning" : undefined}
+                          aria-describedby={selectedTargetId ? "trait-target-warning" : undefined}
                           disabled={!selectedTargetId || isConfirming}
                           className="flex-1 min-h-[44px]"
                         >

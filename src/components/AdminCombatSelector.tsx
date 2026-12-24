@@ -22,7 +22,6 @@ import {
   SkipForward,
   Skull,
 } from "lucide-react";
-import type { CombatResult } from "@/utils/damageSummary";
 import { CombatResultModal } from "@/components/CombatResultModal";
 import { TailRegrowthModal } from "@/components/TailRegrowthModal";
 import { EVOLUTION_TRAITS } from "@/constants";
@@ -51,11 +50,7 @@ export const AdminCombatSelector = ({
   const [isAttacking, setIsAttacking] = useState(false);
 
   // Combat result modal state
-  const [combatResult, setCombatResult] = useState<CombatResult | null>(null);
-  const [originalAttacker, setOriginalAttacker] = useState<IPlayer | null>(
-    null,
-  );
-  const [originalTarget, setOriginalTarget] = useState<IPlayer | null>(null);
+  const [combatResult, setCombatResult] = useState<Awaited<ReturnType<typeof handlePlayerAttack>> | null>(null);
   const [showResultModal, setShowResultModal] = useState(false);
 
   // Tail Regrowth modal state
@@ -159,9 +154,6 @@ export const AdminCombatSelector = ({
   ) => {
     setIsAttacking(true);
 
-    // Store original states before combat
-    setOriginalAttacker({ ...attackerPlayer });
-    setOriginalTarget({ ...targetPlayer });
 
     try {
       // Apply tail regrowth decisions before combat
@@ -252,8 +244,6 @@ export const AdminCombatSelector = ({
   const handleCombatResultConfirm = () => {
     setShowResultModal(false);
     setCombatResult(null);
-    setOriginalAttacker(null);
-    setOriginalTarget(null);
     handleReset();
   };
 
@@ -644,9 +634,6 @@ export const AdminCombatSelector = ({
         isOpen={showResultModal}
         onClose={handleCombatResultConfirm}
         result={combatResult}
-        originalAttacker={originalAttacker}
-        originalTarget={originalTarget}
-        allPlayers={allPlayers}
       />
 
       {/* Tail Regrowth Modal */}

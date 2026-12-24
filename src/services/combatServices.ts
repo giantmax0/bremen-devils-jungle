@@ -150,7 +150,14 @@ export const handlePlayerAttack = async (
   });
   addEffectLogs(updates, key, result.traitsTriggered, result.killRewards, game.stageIndex);
   await writeCombat(updates);
-  return result;
+  // Keep the exact pre-combat snapshot for the host, without writing it to Firebase.
+  const participants = new Set([attacker.id, target.id, result.followUp?.attackerId]);
+  const before = Object.values(players ?? {}).filter(p =>
+    participants.has(p.id) || result.players[p.id].hp !== p.hp ||
+    result.traitsTriggered.some(e => e.sourceId === p.id &&
+      (e.trait === EVOLUTION_TRAITS.SCAVENGER || e.trait === EVOLUTION_TRAITS.PARASITIC))
+  ).sort((a, b) => a.number - b.number);
+  return { ...result, before };
 };
 
 export async function executeSpeciesExtinction(game: IGame, casterId: string, elementNumber: number) {

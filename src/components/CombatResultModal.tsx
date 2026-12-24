@@ -1,289 +1,205 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { CheckCircle, XCircle, AlertCircle, Heart, Skull, Zap } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  CheckCircle,
-  XCircle,
-  Heart,
-  ArrowRight,
-  Skull,
-  Zap,
-} from "lucide-react";
 import type { IPlayer } from "@/interfaces";
-import { getTraitLabel } from "@/utils/labelHelper";
-import { EVOLUTION_TRAITS } from "@/constants";
+import { EVOLUTION_TRAITS as Trait } from "@/constants";
 import { damageSummary, type CombatResult } from "@/utils/damageSummary";
-
 
 interface CombatResultModalProps {
   isOpen: boolean;
   onClose: () => void;
-  result: CombatResult | null;
-  originalAttacker: IPlayer | null;
-  originalTarget: IPlayer | null;
-  allPlayers?: { [key: string]: IPlayer };
+  result: (CombatResult & { before: IPlayer[] }) | null;
 }
 
-export const CombatResultModal = ({
-  isOpen,
-  onClose,
-  result,
-  originalAttacker,
-  originalTarget,
-  allPlayers,
-}: CombatResultModalProps) => {
-  if (!result || !originalAttacker || !originalTarget) return null;
-
-  const attackerHpChange = result.attacker.hp - originalAttacker.hp;
-  const targetHpChange = result.target.hp - originalTarget.hp;
-
-  const playerLabel = (id: string) => {
-    const p = result.players[id] ?? allPlayers?.[id];
-    return p ? `${p.number} 號 ${p.nickname}` : "未知玩家";
+export function CombatReport({ result, before }: { result: CombatResult; before: IPlayer[] }) {
+  const { attacker, target, followUp, traitsTriggered, damageDealt } = result;
+  const label = (id: string) => {
+    const p = result.players[id];
+    return p ? `${p.number} 號 ${p.nickname}` : id;
   };
-
-  const traitMessages = result.traitsTriggered.map((effect) => {
-    const source = playerLabel(effect.sourceId);
-    const target = playerLabel(effect.targetId);
-    const amount = Math.abs(effect.damage);
-    switch (effect.trait) {
-      case EVOLUTION_TRAITS.SHARP_SPIKES:
-        return `${source} 的尖刺先讓 ${target} 失去 ${amount} 點生命值。`;
-      case EVOLUTION_TRAITS.DEADLY_POISON:
-        return `${source} 死亡時觸發劇毒，${target} 失去 ${amount} 點生命值並死亡。`;
-      case EVOLUTION_TRAITS.SCAVENGER:
-        return `${source} 因 ${target} 死亡觸發食腐，回復 ${amount} 點生命值。`;
-      case EVOLUTION_TRAITS.BLOODTHIRSTY:
-        return effect.note === "blocked-by-tail"
-          ? `${source} 觸發嗜血，多回復 ${amount} 點生命值，額外傷害被斷尾抵銷。`
-          : `${source} 觸發嗜血，多回復 ${amount} 點生命值，${target} 額外承受 ${amount} 點傷害。`;
-      case EVOLUTION_TRAITS.TAIL_REGROWTH:
-        return `${target} 觸發斷尾，抵銷本次攻擊傷害。`;
-      case EVOLUTION_TRAITS.PARASITIC:
-        return `${source} 觸發寄生，從宿主 ${target} 分享 ${amount} 點回血。`;
-      case EVOLUTION_TRAITS.HIBERNATION:
-        return `${source} 觸發冬眠，本階段無法被攻擊。`;
-      case EVOLUTION_TRAITS.AMPHIBIOUS:
-        return `${source} 觸發兩棲，同元素交戰時獲勝。`;
-      case EVOLUTION_TRAITS.LION_KING:
-        if (effect.note === "tribute") return `爪牙 ${target} 奉獻 ${amount} 點生命值給獅子王 ${source}。`;
-        return `獅子王的爪牙 ${source} 追擊 ${target}${effect.note === "interrupted"
-          ? "，因尖刺中止。" : effect.note === "win" ? "，追擊成功。" : "，追擊失敗。"}`;
-      default:
-        return `${source} 觸發 ${getTraitLabel(effect.trait)}。`;
+  const deaths = [attacker, target, ...(followUp ? [result.players[followUp.attackerId]] : [])]
+    .filter(p => p?.isDead);
+  const lines: string[] = [];
+  const heal = (id: string, base: number, reason: string) => {
+    const bonus = traitsTriggered.find(e => e.trait === Trait.BLOODTHIRSTY && e.sourceId === id);
+    const extra = bonus && id !== target.id ? bonus.damage : 0;
+    lines.push(extra
+      ? `${label(id)} 觸發嗜血，共回復 ${base + extra} 點。\n${base}（${reason}成功）＋ ${extra}（嗜血）`
+      : `${label(id)} ${reason}成功，回復 ${base} 點生命值。`);
+  };
+  if (!result.interruptedBySpikes) {
+    if (result.success) heal(attacker.id, damageDealt, "攻擊");
+  }
+  if (followUp && !followUp.interrupted) {
+    if (followUp.success) heal(followUp.attackerId, damageDealt, "追擊");
+  }
+  for (const e of traitsTriggered) {
+    const source = label(e.sourceId);
+    const recipient = label(e.targetId);
+    const n = Math.abs(e.damage);
+    switch (e.trait) {
+      case Trait.LION_KING:
+        if (e.note === "tribute") lines.push(`爪牙 ${recipient} 奉獻 ${n} 點生命值給獅子王 ${source}。`);
+        break;
+      case Trait.PARASITIC:
+        lines.push(`${source} 寄生於 ${recipient}，同步回復 ${n} 點生命值。`);
+        break;
+      case Trait.HIBERNATION:
+        lines.push(`${source} 進入冬眠，本階段無法被攻擊。`);
+        break;
+      case Trait.AMPHIBIOUS:
+        lines.push(`${source} 發動兩棲，在同元素對戰中獲勝。`);
+        break;
     }
+  }
+  for (const reward of result.killRewards) {
+    lines.push(`${label(reward.killerId)} 擊殺 ${label(reward.victimId)}，獲得 ${reward.hp} 點生命值。`);
+  }
+  // Poison resolves after attack healing and kill rewards.
+  for (const e of traitsTriggered.filter(e => e.trait === Trait.DEADLY_POISON)) {
+    lines.push(`${label(e.sourceId)} 觸發劇毒，${label(e.targetId)} 失去剩餘的 ${e.damage} 點生命值。`);
+  }
+  const damage = damageSummary({
+    ...result,
+    traitsTriggered: traitsTriggered.filter(e => e.trait !== Trait.DEADLY_POISON),
   });
-  const effectMessages = [
-    ...traitMessages,
-    ...result.killRewards.map(({ killerId, victimId, hp }) =>
-      `${playerLabel(killerId)} 擊殺 ${playerLabel(victimId)}，獲得 ${hp} 點生命值。`,
-    ),
-  ];
-
+  const scavengers = traitsTriggered.filter(e => e.trait === Trait.SCAVENGER);
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-[460px] mx-0 max-h-[80vh] flex flex-col p-0">
-        <DialogHeader className="px-6 pt-6 pb-3 flex-shrink-0">
-          <DialogTitle className="flex items-center gap-2 text-base">
-            {result.success ? (
-              <>
-                <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
-                <span className="text-green-700 dark:text-green-300">
-                  攻擊成功
-                </span>
-              </>
-            ) : (
-              <>
-                <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
-                <span className="text-red-700 dark:text-red-300">
-                  {result.interruptedBySpikes ? "尖刺致死，攻擊中止" : "攻擊失敗"}
-                </span>
-              </>
-            )}
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            This is combat dialog.
-          </DialogDescription>
-        </DialogHeader>
-
-        <ScrollArea className="flex-1 px-6">
-          <div className="space-y-3 pb-4">
-            {/* Compact Combat Summary */}
-            <div className="bg-muted/50 p-3 rounded-lg">
-              <div className="flex items-center justify-between text-sm mb-2">
-                <span className="font-medium">
-                  {originalAttacker.number} {originalAttacker.nickname}
-                </span>
-                <ArrowRight className="h-3 w-3 text-muted-foreground" />
-                <span className="font-medium">
-                  {originalTarget.number} {originalTarget.nickname}
-                </span>
-              </div>
-              <div className="divide-y text-sm">
-                {damageSummary(result).map(({ id, total, parts }) => (
-                  <div key={id} className="break-words py-2">
-                    <div className="font-semibold">{playerLabel(id)} · 受到 {total} 點傷害</div>
-                    <div className="mt-1 leading-6 text-muted-foreground">
-                      {parts.length > 1 && `${total} = `}{parts.join(" + ")}
-                    </div>
-                  </div>
-                ))}
-                {result.followUp?.interrupted && <p className="py-2">獅子王爪牙因尖刺死亡，追擊中止。</p>}
-                {result.traitsTriggered.filter(e => e.trait === EVOLUTION_TRAITS.LION_KING && e.note === "tribute")
-                  .map(e => <p key={e.sourceId} className="py-2">
-                    爪牙 {playerLabel(e.targetId)} 奉獻 {Math.abs(e.damage)} 點血量給獅子王 {playerLabel(e.sourceId)}
-                  </p>)}
-              </div>
-            </div>
-
-            {/* Compact HP Changes */}
-            <div className="space-y-2">
-              <h4 className="font-medium flex items-center gap-2 text-sm">
-                <Heart className="h-3 w-3 text-red-500 dark:text-red-400" />
-                血量變化
-              </h4>
-
-              {/* Attacker HP - Compact */}
-              <div className="bg-blue-50 dark:bg-blue-900/20 p-2 rounded border border-blue-200 dark:border-blue-800">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-blue-800 dark:text-blue-300">
-                    {originalAttacker.number} {originalAttacker.nickname}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <span className="font-mono">{originalAttacker.hp}</span>
-                    <ArrowRight className="h-2 w-2 text-muted-foreground" />
-                    <span
-                      className={`font-mono font-bold ${
-                        result.attacker.isDead
-                          ? "text-red-600 dark:text-red-400"
-                          : attackerHpChange > 0
-                            ? "text-green-600 dark:text-green-400"
-                            : attackerHpChange < 0
-                              ? "text-red-600 dark:text-red-400"
-                              : "text-foreground"
-                      }`}
-                    >
-                      {result.attacker.hp}
-                    </span>
-                    {result.attacker.isDead && (
-                      <Skull className="h-3 w-3 text-red-600 dark:text-red-400" />
-                    )}
-                  </div>
-                </div>
-                {attackerHpChange !== 0 && (
-                  <div className="text-xs text-muted-foreground mt-1">
-                    {attackerHpChange > 0
-                      ? `+${attackerHpChange}`
-                      : `${attackerHpChange}`}{" "}
-                    HP
-                  </div>
-                )}
-              </div>
-
-              {/* Target HP - Compact */}
-              <div className="bg-red-50 dark:bg-red-900/20 p-2 rounded border border-red-200 dark:border-red-800">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-red-800 dark:text-red-300">
-                    {originalTarget.number} {originalTarget.nickname}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <span className="font-mono">{originalTarget.hp}</span>
-                    <ArrowRight className="h-2 w-2 text-muted-foreground" />
-                    <span
-                      className={`font-mono font-bold ${
-                        result.target.isDead
-                          ? "text-red-600 dark:text-red-400"
-                          : targetHpChange > 0
-                            ? "text-green-600 dark:text-green-400"
-                            : targetHpChange < 0
-                              ? "text-red-600 dark:text-red-400"
-                              : "text-foreground"
-                      }`}
-                    >
-                      {result.target.hp}
-                    </span>
-                    {result.target.isDead && (
-                      <Skull className="h-3 w-3 text-red-600 dark:text-red-400" />
-                    )}
-                  </div>
-                </div>
-                {targetHpChange !== 0 && (
-                  <div className="text-xs text-muted-foreground mt-1">
-                    {targetHpChange > 0
-                      ? `+${targetHpChange}`
-                      : `${targetHpChange}`}{" "}
-                    HP
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Other Effects Section */}
-            {effectMessages.length > 0 && (
-              <>
-                <Separator />
-                <div className="space-y-2">
-                  <h4 className="font-medium flex items-center gap-2 text-sm">
-                    <Zap className="h-3 w-3 text-purple-500 dark:text-purple-400" />
-                    技能與擊殺效果
-                  </h4>
-
-                  <div className="bg-gray-50 dark:bg-gray-900/20 p-3 rounded border border-gray-200 dark:border-gray-700">
-                    <div className="space-y-1">
-                      {effectMessages.map((message, index) => (
-                        <p key={index} className="break-words whitespace-pre-line border-b py-2 text-sm leading-6 last:border-0">
-                          {message.replace(/，/g, "，\n")}
-                        </p>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* Death Notifications - Compact */}
-            {(result.attacker.isDead || result.target.isDead) && (
-              <>
-                <Separator />
-                <div className="bg-red-50 dark:bg-red-900/20 p-2 rounded border border-red-200 dark:border-red-800">
-                  <div className="flex items-center gap-2 text-red-800 dark:text-red-300 mb-1">
-                    <Skull className="h-3 w-3" />
-                    <span className="font-medium text-xs">玩家死亡</span>
-                  </div>
-                  <div className="space-y-0.5 text-xs">
-                    {result.attacker.isDead && (
-                      <div>
-                        • {originalAttacker.number} {originalAttacker.nickname}
-                      </div>
-                    )}
-                    {result.target.isDead && (
-                      <div>
-                        • {originalTarget.number} {originalTarget.nickname}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </>
-            )}
+    <div className="space-y-4 break-words text-lg leading-relaxed">
+      <div className="divide-y rounded-lg border bg-muted/40 px-4">
+        {damage.map(({ id, total, parts }) => (
+          <div key={id} className="py-3">
+            {traitsTriggered.filter(e => e.targetId === id && e.trait === Trait.SHARP_SPIKES).map(e =>
+              <p key={e.trait}>{label(e.sourceId)} 觸發尖刺。</p>)}
+            <p><strong>{label(id)}</strong> 受到 <strong className="text-red-700 dark:text-red-300">{total} 點傷害</strong>。</p>
+            {(parts.length > 1 || total === 0) && <p className="mt-1 text-base leading-7 text-muted-foreground">
+              {parts.length > 1 && `${total} = `}{parts.join(" ＋ ")}
+            </p>}
           </div>
-        </ScrollArea>
+        ))}
+      </div>
+      {(lines.length > 0 || deaths.length > 0 || scavengers.length > 0) && (
+        <section className="space-y-2">
+          <h3 className="flex items-center gap-2 font-semibold">
+            <Zap className="h-5 w-5 text-purple-500" />技能與擊殺效果
+          </h3>
+          <div className="divide-y rounded-lg border bg-muted/30 px-4">
+            {lines.map((line, i) => <p key={i} className="whitespace-pre-line py-2">{line}</p>)}
+            {deaths.map(p => (
+              <p key={p.id} className="flex items-center gap-2 py-2 font-bold text-red-800 dark:text-red-300">
+                <Skull className="h-5 w-5 shrink-0" />{label(p.id)} 死亡。
+              </p>
+            ))}
+            {scavengers.map(e => <p className="py-2" key={e.sourceId + e.targetId}>
+              {label(e.sourceId)} 因 {label(e.targetId)} 死亡觸發食腐，<br />回復 {Math.abs(e.damage)} 點生命值。
+            </p>)}
+          </div>
+        </section>
+      )}
+      {!deaths.length && <p className="text-base text-muted-foreground">本次戰鬥無人死亡。</p>}
+      <section className="space-y-2 border-t pt-3">
+        <h3 className="flex items-center gap-2 font-semibold">
+          <Heart className="h-5 w-5 text-red-500" />最終血量
+          <span className="text-sm font-normal text-muted-foreground">主持人核對用</span>
+        </h3>
+        {before.map(p => {
+          const { hp, isDead } = result.players[p.id];
+          const delta = hp - p.hp;
+          const roles = [
+            p.id === attacker.id && "攻擊者",
+            p.id === target.id && "防守者",
+            p.id === followUp?.attackerId && "爪牙",
+            traitsTriggered.some(e => e.sourceId === p.id && e.trait === Trait.PARASITIC) && "寄生",
+            scavengers.some(e => e.sourceId === p.id) && "食腐",
+          ].filter(Boolean);
+          const tone = isDead ? "bg-red-900 border-red-900 text-white" :
+            delta > 0 ? "bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100" :
+            delta < 0 ? "bg-red-50 border-red-200 text-red-900 dark:bg-red-950 dark:text-red-100" :
+            "bg-gray-100 border-gray-200 text-gray-800 dark:bg-gray-800 dark:text-gray-100";
+          return (
+            <div key={p.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 ${tone}`}>
+              <div className="min-w-0">
+                <p className="text-sm font-medium">{roles.join(" · ")}</p>
+                <strong>{label(p.id)}</strong>
+              </div>
+              <div className="ml-auto text-right tabular-nums">
+                <p className="text-base">{p.hp} → {hp}</p>
+                <strong className="flex items-center justify-end gap-1">
+                  {isDead && <><Skull className="h-4 w-4" /><span className="mr-1">死亡</span></>}
+                  {delta > 0 ? "+" : delta === 0 ? "±" : ""}{delta} HP
+                </strong>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+    </div>
+  );
+}
 
-        <DialogFooter className="px-6 pb-6 pt-3 flex-shrink-0">
-          <Button onClick={onClose} className="w-full min-h-[44px]" size="lg">
-            確認
-          </Button>
-        </DialogFooter>
+export function StrikeResults({ result }: { result: CombatResult }) {
+  const { attacker, target, followUp, players } = result;
+  const minionId = followUp?.attackerId ??
+    (attacker.evolutionCards?.includes(Trait.LION_KING) ? attacker.minionId : undefined);
+  const minion = minionId && players[minionId];
+  function line(player: IPlayer, role: string, success?: boolean, interrupted?: boolean) {
+    const stopped = interrupted || success === undefined;
+    const text = interrupted ? "攻擊中止（尖刺）" : success === undefined ? "未發動追擊" :
+      success ? "攻擊成功" : "攻擊失敗";
+    const Icon = stopped ? AlertCircle : success ? CheckCircle : XCircle;
+    const color = stopped ? "text-amber-800 dark:text-amber-300" : success ?
+      "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300";
+    return (
+      <span className="block break-words py-2">
+        <strong className={`flex items-center gap-2 text-xl ${color}`}><Icon className="h-5 w-5 shrink-0" />{role} · {text}</strong>
+        <span className="block text-base font-medium leading-6">
+          {player.number} 號 {player.nickname}
+          {success !== undefined && <> → {target.number} 號 {target.nickname}</>}
+        </span>
+        {success === false && !interrupted && (
+          <span className="block text-base font-semibold leading-6 text-emerald-700 dark:text-emerald-300">
+            {target.number} 號 {target.nickname} 防守成功，回復 {result.damageDealt} 點生命值。
+          </span>
+        )}
+      </span>
+    );
+  }
+  return (
+    <span className="block divide-y">
+      {line(attacker, "主攻", result.success, result.interruptedBySpikes)}
+      {minion && line(minion, "獅子王爪牙", followUp?.success, followUp?.interrupted)}
+    </span>
+  );
+}
+
+export function CombatResultModal({ isOpen, onClose, result }: CombatResultModalProps) {
+  if (!result) return null;
+  return (
+    <Dialog open={isOpen}>
+      <DialogContent
+        className="flex max-h-[92dvh] w-[94vw] max-w-xl flex-col gap-0 overflow-hidden rounded-xl p-0 [&>button]:hidden"
+        onPointerDownOutside={event => event.preventDefault()}
+        onEscapeKeyDown={event => event.preventDefault()}
+        onOpenAutoFocus={event => {
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) {
+            event.currentTarget.querySelector<HTMLElement>("[data-report]")?.focus();
+          }
+        }}
+      >
+        <header className="max-h-[48dvh] shrink-0 overflow-y-auto border-b px-5 py-1">
+          <DialogTitle><StrikeResults result={result} /></DialogTitle>
+          <DialogDescription className="sr-only">下方依序列出傷害、技能效果與死亡結果。</DialogDescription>
+        </header>
+        <div data-report tabIndex={0} className="min-h-0 focus:outline-none overflow-y-auto overscroll-contain px-5 py-4">
+          <CombatReport result={result} before={result.before} />
+        </div>
+        <footer className="shrink-0 border-t p-3">
+          <Button className="min-h-12 w-full text-lg" onClick={onClose}>已宣讀完畢，關閉</Button>
+        </footer>
       </DialogContent>
     </Dialog>
   );
-};
+}

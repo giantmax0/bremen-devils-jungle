@@ -26,6 +26,8 @@ import {
   Users,
   X,
   SunMoon,
+  Skull,
+  ChevronDown,
 } from "lucide-react";
 import { getPlayerTypeLabel, getTraitLabel } from "@/utils/labelHelper";
 import { EVOLUTION_TRAITS, GAME_STAGE_TYPE, GAME_STAGES, GAME_STATUS, PLAYER_TYPE } from "@/constants";
@@ -150,7 +152,9 @@ const Player = () => {
   // Check if we should show target selection
   const currentStageIndex = game?.stageIndex ?? 0;
   const currentStage = GAME_STAGES[currentStageIndex];
-  const protectedPlayers = Object.values(allPlayers ?? {})
+  const roster = Object.values(allPlayers ?? {});
+  const eliminated = roster.filter(p => p.isDead).sort((a, b) => a.number - b.number);
+  const protectedPlayers = roster
     .filter((p) => p.protected && !p.isDead)
     .sort((a, b) => a.number - b.number);
   const isDiscussionStage = currentStage?.type === GAME_STAGE_TYPE.DISCUSSION;
@@ -213,6 +217,28 @@ const Player = () => {
             <TabsTrigger value="trades">血量往來</TabsTrigger>
             <TabsTrigger value="battles">攻擊日誌</TabsTrigger>
           </TabsList>
+          {eliminated.length > 0 && (game?.status === GAME_STATUS.IN_PROGRESS || game?.status === GAME_STATUS.ENDED) && (
+            <details
+              key={`${game.createdAt}-${eliminated.length > 4}`}
+              open={eliminated.length <= 4}
+              className="group rounded-xl border bg-card px-3 text-sm"
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
+                <Skull className="size-4" aria-hidden="true" />
+                已出局 {eliminated.length} 人
+                <span className="ml-auto text-muted-foreground">存活 {roster.length - eliminated.length} 人</span>
+                <ChevronDown className="size-4 group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <ul className="flex flex-wrap gap-1.5 pb-3">
+                {eliminated.map(p => (
+                  <li key={p.id} className="max-w-full break-words rounded-md bg-gray-200 px-2 py-1 text-gray-700 dark:bg-gray-700 dark:text-gray-100">
+                    {p.number > 0 && <strong>{p.number} 號 </strong>}
+                    {p.nickname}{p.id === player.id && "（你）"}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           <TabsContent value="trades">
             <PlayerTradeHistory player={player} roster={allPlayers} />
           </TabsContent>

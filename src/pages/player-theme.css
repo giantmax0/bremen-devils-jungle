@@ -16,6 +16,7 @@
   --input: #b59c65;
   --ring: #b98c39;
   color: var(--foreground);
+  overflow-wrap: anywhere;
   isolation: isolate;
   position: relative;
 }

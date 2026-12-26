@@ -12,17 +12,26 @@
 .jungle-cover::before {
   content: "";
   position: absolute;
-  inset: -32px;
+  inset: -3px;
   z-index: -1;
-  background: url("/evolution-cover.png") center 66% / cover;
-  filter: blur(30px) brightness(.42);
+  background: url("/jungle.png") center top / max(100%, 74vh) auto no-repeat;
+  filter: blur(2px) brightness(.88);
+}
+
+/* Extend foliage into the margins while the poster retains its proportions. */
+@media (min-aspect-ratio: 2/5) and (max-aspect-ratio: 7/10) {
+  .jungle-cover::before {
+    background-size: 112% 108%;
+    background-position: center;
+    filter: none;
+  }
 }
 
 .jungle-poster {
   position: relative;
   width: min(100vw, max(240px, 50vh));
   width: min(100vw, max(240px, 50dvh));
-  box-shadow: 0 0 48px #000b;
+  box-shadow: 0 0 14px #031c1570;
 }
 
 .jungle-poster img {

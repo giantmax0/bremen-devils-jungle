@@ -8,7 +8,8 @@ type Roster = Record<string, IPlayerSummary> | null;
 
 const nameOf = (roster: Roster, id: string) => {
   const player = roster?.[id];
-  return player ? `${player.number} 號 ${player.nickname}` : id;
+  if (!player) return "未知玩家";
+  return player.number > 0 ? `${player.number} 號 ${player.nickname}` : player.nickname;
 };
 
 export function PlayerTradeHistory({ player, roster }: { player: IPlayer; roster: Roster }) {
@@ -91,10 +92,12 @@ export function PlayerBattleHistory({ roster, gameCreatedAt, penalties, viewerId
   const [selected, setSelected] = useState("");
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState("");
-  const choices = Object.values(roster ?? {})
-    .filter(p => String(p.number).includes(query.trim()) ||
+  const players = Object.values(roster ?? {});
+  const hasNumbers = players.some(p => p.number > 0);
+  const choices = players
+    .filter(p => (p.number > 0 && String(p.number).includes(query.trim())) ||
       p.nickname.toLowerCase().includes(query.trim().toLowerCase()))
-    .sort((a, b) => a.number - b.number);
+    .sort((a, b) => (a.number || Number.MAX_SAFE_INTEGER) - (b.number || Number.MAX_SAFE_INTEGER));
   function select(id: string) {
     setSelected(id);
     setPicking(false);
@@ -123,7 +126,7 @@ export function PlayerBattleHistory({ roster, gameCreatedAt, penalties, viewerId
       {picking && (
         <div className="space-y-2 rounded-xl border bg-card p-3">
           <input type="search" className="h-11 w-full rounded-lg border bg-background px-3"
-            aria-label="搜尋玩家" placeholder="輸入號碼或暱稱" value={query} onChange={e => setQuery(e.target.value)} />
+            aria-label="搜尋玩家" placeholder={hasNumbers ? "輸入號碼或暱稱" : "輸入暱稱"} value={query} onChange={e => setQuery(e.target.value)} />
           <div className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto">
             {choices.map(p => (
               <button key={p.id} className={`${tab(selected === p.id)} break-words px-2`} onClick={() => select(p.id)}>

@@ -1,0 +1,56 @@
+.jungle-cover {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #061710;
+}
+
+.jungle-cover::before {
+  content: "";
+  position: absolute;
+  inset: -32px;
+  z-index: -1;
+  background: url("/evolution-cover.png") center 66% / cover;
+  filter: blur(30px) brightness(.42);
+}
+
+.jungle-poster {
+  position: relative;
+  width: min(100vw, max(240px, 50vh));
+  width: min(100vw, max(240px, 50dvh));
+  box-shadow: 0 0 48px #000b;
+}
+
+.jungle-poster img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 2;
+}
+
+/* Match the gold button printed on the poster. */
+.jungle-poster button {
+  position: absolute;
+  inset: 74.7% 18.6% auto;
+  height: 6.6%;
+  min-height: 44px;
+  border-radius: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.jungle-poster button:hover {
+  background: #ffda751c;
+}
+
+.jungle-poster button:focus-visible {
+  outline: 3px solid #fff2bd;
+  outline-offset: 3px;
+}
+
+.jungle-poster button:active {
+  background: #0004;
+}

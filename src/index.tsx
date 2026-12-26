@@ -3,7 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { StrictMode } from "react";
 
 import Admin from "./pages/Admin";
-import Home from "./pages/Home";
+import Cover from "./pages/Home/Cover";
 import Join from "./pages/Join";
 import NotFound from "./pages/NotFound";
 import Player from "./pages/Player";
@@ -17,7 +17,7 @@ createRoot(document.getElementById("root")!).render(
     <ThemeProvider defaultTheme="system" storageKey="admin-ui-theme">
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<PlayerSession><Home /></PlayerSession>} />
+          <Route path="/" element={<Cover />} />
           <Route path="admin" element={<AdminAccess><Admin /></AdminAccess>} />
           <Route path="admin/join-links" element={<AdminAccess><AdminJoinLinks /></AdminAccess>} />
           <Route path="join" element={<PlayerSession><Join /></PlayerSession>} />

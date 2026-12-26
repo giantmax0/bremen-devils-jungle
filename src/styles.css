@@ -1,3 +1,4 @@
+@import "./pages/Home/cover.css";
 @import "tailwindcss";
 
 @plugin "tailwindcss-animate";

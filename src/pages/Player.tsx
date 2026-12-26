@@ -110,7 +110,7 @@ const Player = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="jungle-player min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-sm border-0 shadow-lg">
           <CardContent className="flex flex-col items-center justify-center py-12 space-y-4">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -123,7 +123,7 @@ const Player = () => {
 
   if (!player) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="jungle-player min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-sm border-0 shadow-lg">
           <CardContent className="flex flex-col items-center justify-center py-12 space-y-4">
             <AlertCircle className="h-8 w-8 text-destructive" />
@@ -179,14 +179,14 @@ const Player = () => {
   const lionKingTarget = player.minionId && allPlayers?.[player.minionId];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="jungle-player min-h-screen bg-background">
       {/* Header */}
-      <div className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b">
+      <div className="jungle-header sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b">
         <div className="w-full max-w-screen-sm mx-auto px-4 py-4">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h1 className="text-lg font-semibold text-foreground">
-                玩家資料
+                演化之戰
               </h1>
               <p className="text-sm text-muted-foreground">
                 {currentStage && !isPreparationStage
@@ -211,13 +211,13 @@ const Player = () => {
           <TabsList className="grid h-11 w-full grid-cols-3">
             <TabsTrigger value="profile">玩家資料</TabsTrigger>
             <TabsTrigger value="trades">血量往來</TabsTrigger>
-            <TabsTrigger value="battles">戰鬥紀錄</TabsTrigger>
+            <TabsTrigger value="battles">攻擊日誌</TabsTrigger>
           </TabsList>
           <TabsContent value="trades">
             <PlayerTradeHistory player={player} roster={allPlayers} />
           </TabsContent>
           <TabsContent value="battles">
-            <PlayerBattleHistory roster={allPlayers} gameCreatedAt={game?.createdAt} penalties={player.passPenalties} />
+            <PlayerBattleHistory key={game?.createdAt} viewerId={player.id} roster={allPlayers} gameCreatedAt={game?.createdAt} penalties={player.passPenalties} />
           </TabsContent>
           <TabsContent value="profile" className="space-y-4">
         {/* Player Card */}

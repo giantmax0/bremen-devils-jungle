@@ -14,7 +14,7 @@ const Home = () => {
       {!loading && !error && game?.status === GAME_STATUS.JOINING ? (
         <Join />
       ) : (
-        <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="jungle-player min-h-screen bg-background flex items-center justify-center p-4">
           <Card className="w-full max-w-md border-0 shadow-2xl bg-gradient-to-br from-card via-card to-muted/20">
             <CardContent className="p-8 text-center space-y-6">
               {/* Icon Section */}

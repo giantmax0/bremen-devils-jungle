@@ -10,7 +10,7 @@ const Join = () => {
   const joinUrl = window.location.origin + "/join";
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="jungle-player min-h-screen bg-background">
       {/* Mobile-first layout with responsive design */}
       <div className="flex flex-col lg:flex-row lg:gap-6 lg:p-6">
         {/* QR Code Section - Top on mobile, Left sidebar on desktop */}

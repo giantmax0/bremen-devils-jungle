@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { JoinScreen } from "@/components/JoinScreen";
-import { Card, CardContent } from "@/components/ui/card";
+
 import { createPlayer, GAME_FULL } from "../utils";
 import { DB_PATH, GAME_STATUS } from "@/constants";
 import type { IGame } from "@/interfaces";
@@ -39,21 +39,13 @@ const Join = () => {
     }
   };
 
-  if (isJoining || (!loading && !error && game?.status === GAME_STATUS.JOINING)) {
-    return <JoinScreen onJoin={handleJoin} isJoining={isJoining} />;
-  }
-
+  const open = isJoining || (!loading && !error && game?.status === GAME_STATUS.JOINING);
   return (
-    <main className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardContent className="space-y-3 p-6 text-center">
-          <h1 className="text-2xl font-bold">魔鬼的邀請</h1>
-          <p role="status" className="text-sm text-muted-foreground">
-            {getJoinStatusMessage(game?.status, loading, error)}
-          </p>
-        </CardContent>
-      </Card>
-    </main>
+    <JoinScreen
+      onJoin={handleJoin}
+      isJoining={isJoining}
+      status={open ? undefined : getJoinStatusMessage(game?.status, loading, error)}
+    />
   );
 };
 

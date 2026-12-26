@@ -1,0 +1,99 @@
+/* Scoped to the public lobby and player routes, including the shared cards. */
+.jungle-player {
+  --background: #f2efde;
+  --foreground: #15382d;
+  --card: #fffbed;
+  --card-foreground: #18372e;
+  --primary: #14523f;
+  --primary-foreground: #fff3cd;
+  --secondary: #e8e4cd;
+  --secondary-foreground: #15412e;
+  --muted: #eee9d8;
+  --muted-foreground: #535f55;
+  --accent: #e4ebda;
+  --accent-foreground: #113a2e;
+  --border: #ccb88a;
+  --input: #b59c65;
+  --ring: #b98c39;
+  color: var(--foreground);
+  isolation: isolate;
+  position: relative;
+}
+
+.dark .jungle-player {
+  --background: #072119;
+  --foreground: #fff4d9;
+  --card: #0e3027;
+  --card-foreground: #fff6df;
+  --primary: #f2cd80;
+  --primary-foreground: #112a20;
+  --secondary: #234639;
+  --secondary-foreground: #f9edcd;
+  --muted: #193d32;
+  --muted-foreground: #bdcfc3;
+  --accent: #295143;
+  --accent-foreground: #ffefcb;
+  --border: #957c4c;
+  --input: #9e8859;
+}
+
+.jungle-player::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#051e1699, #051e16d9), url("/jungle.png") center top / cover;
+  background-size: cover, max(100vw, 74vh) auto;
+}
+
+.jungle-player .jungle-header {
+  color: #ffe4aa;
+  background: linear-gradient(90deg,#021910c9,#06221977,#021910bb), url("/jungle.png") center 8% / cover;
+  border-color: #c4a15d;
+  box-shadow: 0 2px 14px #0004;
+}
+.jungle-header h1 {
+  color: #ffdf96;
+  letter-spacing: .18em;
+  font: bold 1.35rem Georgia, "Noto Serif TC", serif;
+}
+.jungle-header p { color: #f9efd4; }
+.jungle-header button { background: #07261ceb; border-color: #c4a15d; color: #ffe4aa; }
+
+.jungle-player [data-slot="card"],
+.jungle-player section.bg-card,
+.jungle-player li > .bg-card {
+  border: 1px solid var(--border);
+  box-shadow: 0 5px 16px #00170e33, inset 0 0 0 3px #c7a86516;
+}
+.jungle-player [data-slot="tabs-list"] {
+  background: #082a20;
+  border: 1px solid #b79655;
+}
+.jungle-player [role="tab"] { color: #f7e9c7; }
+.jungle-player [role="tab"][data-state="active"],
+.jungle-player [aria-label="攻擊日誌"] button.bg-primary {
+  background: linear-gradient(#ffe5a8,#dcb66b);
+  color: #142e23;
+  font-weight: 700;
+}
+.jungle-player [data-slot="tabs-content"] > section:not(.bg-card),
+.jungle-player [data-slot="tabs-content"] > p,
+.jungle-player > div > p[role="status"] {
+  background-color: var(--background);
+  padding: .75rem;
+  border-radius: .85rem;
+  border: 1px solid var(--border);
+}
+.jungle-player [aria-label="攻擊日誌"] h3 { color: var(--primary); }
+.jungle-player [aria-label="攻擊日誌"] input { font-size: 16px; }
+
+.jungle-player .min-h-screen.bg-background {
+  background: transparent;
+}
+.jungle-player .min-h-screen > .sticky {
+  background: #07261bf5;
+  border-color: #b79655;
+}
+.jungle-player .min-h-screen > .sticky h1 { color: #ffe4aa; }
+.jungle-player .min-h-screen > .sticky p { color: #fff5db; }
